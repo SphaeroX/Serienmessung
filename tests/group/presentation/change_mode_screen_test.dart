@@ -78,11 +78,16 @@ void main() {
       'Load\nMill',
     );
     await tester.tap(find.byKey(const Key('changeModeConfirm')));
-    // Saw and Mill are both time studies once the change is stored.
+    // Saw and Mill are both time studies once the change is stored and
+    // the list is reloaded. The dialog names the kinds too, so wait until
+    // it is gone and the list shows the new steps.
     await settleUntil(
       tester,
-      () => find.textContaining('Time study').evaluate().length == 2,
+      () =>
+          find.byKey(const Key('changeModeConfirm')).evaluate().isEmpty &&
+          find.textContaining('Time study').evaluate().length == 2,
     );
+    await settle(tester);
 
     expect(find.text('1b. Mill'), findsOneWidget);
     final study = (await tester.runAsync(() => studies.getStudy(x.mill)))!;
