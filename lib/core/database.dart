@@ -234,6 +234,23 @@ final List<Migration> migrations = [
       );
     }
   },
+  // v19: station members – a member handles every part of its station
+  // (`coupled`) and stands for `member_count` machines or parts per cycle.
+  // Replaces the loader cell columns and the station option
+  // wait_for_slowest, which stay unused (no back conversion).
+  (db) async {
+    await db.execute(
+      'ALTER TABLE study ADD COLUMN coupled INTEGER NOT NULL DEFAULT 0',
+    );
+    await db.execute(
+      'ALTER TABLE study ADD COLUMN member_count INTEGER NOT NULL DEFAULT 1',
+    );
+    await db.execute(
+      'UPDATE study SET coupled = parallel * cell_loader, '
+      'member_count = CASE WHEN parallel * cell_loader = 1 '
+      'THEN cell_parts ELSE cell_machines END',
+    );
+  },
 ];
 
 /// Thin wrapper around the sqflite [Database] that owns schema migrations.

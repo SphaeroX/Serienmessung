@@ -3,8 +3,8 @@ import '../../group/domain/area_analysis.dart';
 import '../../group/domain/group_tree.dart';
 import '../../group/domain/line_analysis.dart';
 import '../../group/domain/line_simulation.dart';
-import '../../group/domain/loader_cell.dart';
 import '../../group/domain/special_cycle.dart';
+import '../../group/domain/station_resources.dart';
 import '../../group/domain/study_group.dart';
 import 'export_data.dart';
 
@@ -59,7 +59,7 @@ class LineReportLabels {
     this.risk,
     this.buffers,
     this.specials,
-    this.cells,
+    this.mixed,
     this.waitsForSlowest,
     this.areas,
   });
@@ -68,7 +68,7 @@ class LineReportLabels {
     RiskReportLabels? risk,
     BufferReportLabels? buffers,
     SpecialReportLabels? specials,
-    CellReportLabels? cells,
+    MixedStationLabels? mixed,
     String? waitsForSlowest,
     AreaReportLabels? areas,
   }) => LineReportLabels(
@@ -88,7 +88,7 @@ class LineReportLabels {
     risk: risk ?? this.risk,
     buffers: buffers ?? this.buffers,
     specials: specials ?? this.specials,
-    cells: cells ?? this.cells,
+    mixed: mixed ?? this.mixed,
     waitsForSlowest: waitsForSlowest ?? this.waitsForSlowest,
     areas: areas ?? this.areas,
   );
@@ -100,13 +100,13 @@ class LineReportLabels {
 
   LineReportLabels withAreas(AreaReportLabels areas) => _with(areas: areas);
 
-  /// Texts of the loader cell sections; without them they are left out.
-  final CellReportLabels? cells;
+  /// Texts of the mixed station sections; without them they are left out.
+  final MixedStationLabels? mixed;
 
-  LineReportLabels withCells(CellReportLabels cells) => _with(cells: cells);
+  LineReportLabels withMixed(MixedStationLabels mixed) => _with(mixed: mixed);
 
-  /// Marks a station of parallel machines that waits for its slowest
-  /// machine ("waits for the slowest"); without it such a station is only
+  /// Marks a station whose members all handle every part and so wait for
+  /// the slowest one ("waits for the slowest"); without it such a station is only
   /// marked in the Excel report ("3→1").
   final String? waitsForSlowest;
 
@@ -224,9 +224,10 @@ class RiskReportLabels {
   final String Function(int count) singlePoints;
 }
 
-/// Texts of the loader cell sections (one per cell of the line).
-class CellReportLabels {
-  const CellReportLabels({
+/// Texts of the mixed station sections (one per station whose members
+/// partly share the parts and partly handle every part).
+class MixedStationLabels {
+  const MixedStationLabels({
     required this.title,
     required this.hint,
     required this.resource,
@@ -238,13 +239,13 @@ class CellReportLabels {
     required this.optionsTitle,
     required this.notMeasured,
     required this.machineCount,
-    required this.loaderParts,
+    required this.partsPerCycle,
     required this.best,
   });
 
   final String title;
 
-  /// How the cell is measured and computed.
+  /// How the station is measured and computed.
   final String hint;
   final String resource;
 
@@ -263,15 +264,15 @@ class CellReportLabels {
   final String Function(String name, int count) machineCount;
 
   /// "Loader (2 parts per cycle)".
-  final String Function(String name, int count) loaderParts;
+  final String Function(String name, int count) partsPerCycle;
 
   /// From how many machines on another machine brings nothing.
-  final String Function(int count, String loader) best;
+  final String Function(int count, String member) best;
 
-  /// Name of a resource with its count.
-  String resourceName(CellResource r) => r.factor == 1
+  /// Name of a member with its count.
+  String resourceName(StationResource r) => r.factor == 1
       ? r.name
-      : (r.isMachine ? machineCount : loaderParts)(r.name, r.factor);
+      : (r.coupled ? partsPerCycle : machineCount)(r.name, r.factor);
 }
 
 /// Texts of the special cycles table.
@@ -448,10 +449,8 @@ class GroupReportInput {
         current: x.analysis,
         previous: x.previousAnalysis,
         parallel: x.study.parallel,
-        cellLoader: x.study.isCellLoader,
-        cellParts: x.study.cellParts,
-        cellMachines: x.study.cellMachines,
-        waitForSlowest: x.study.waitForSlowest,
+        coupled: x.study.coupled,
+        count: x.study.count,
         buffer: x.study.hasBuffer
             ? LineBuffer(
                 capacity: x.study.bufferCapacity,

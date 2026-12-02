@@ -133,7 +133,7 @@ class StudyAnalysis {
   final double realCycleTime;
 
   /// Like [realCycleTime], but without the steps marked as waiting (µs).
-  /// The time a resource of a loader cell needs per own cycle.
+  /// The time a station member needs per own cycle (used by the line).
   final double workCycleTime;
 
   /// Cycles dropped as outliers (IQR method only).

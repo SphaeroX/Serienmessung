@@ -358,23 +358,40 @@ void _writeLine(
   for (var k = 0; k < line.stations.length; k++) {
     final row = first + k;
     final station = line.stations[k];
-    // Members of the station whose sheet holds a real cycle time, as the
-    // effective cycle time of the machine (special cycles included, like
-    // the line analysis in the app).
-    // A loader cell has no formula: its cycle time comes from the work
-    // times of its members (waiting steps left out), see the cell section.
-    final refs = [
-      if (!station.isCell)
-        for (var j = 0; j < groups[k].length; j++)
-          if (cycleRows[groups[k][j]] != null && station.machines[j].measured)
-            _effective(
-              '${sheetRef(names[groups[k][j]])}!B${cycleRows[groups[k][j]]}',
-              station.machines[j].specialCycles,
-              unit,
-            ),
-    ];
+    // Time per part of each member whose sheet holds a real cycle time:
+    // the effective cycle time (special cycles included, like the line
+    // analysis in the app) divided by its count. A mixed station has no
+    // formula (its cycle time comes from its members together, see its
+    // section), nor has a station with waiting steps (the sheets show the
+    // real cycle time with waiting, the line leaves it out).
+    final refs = <String>[];
+    var formula = !station.isMixed;
+    var offset = 0;
+    for (final i in station.isMixed ? const <int>[] : groups[k]) {
+      final entry = g.entries[i];
+      final n = entry.study.count < 1 ? 1 : entry.study.count;
+      // Members of a waiting station handle every part: n parts per own
+      // cycle, their rules count parts. Otherwise n equal machines, each
+      // with its own rules.
+      final everyPart = groups[k].length > 1 && station.waitsForSlowest;
+      final machine = station.machines[offset];
+      offset += everyPart ? 1 : n;
+      if (cycleRows[i] == null || !machine.measured) continue;
+      if (entry.analysis.workCycleTime != entry.analysis.realCycleTime) {
+        formula = false;
+      }
+      final cell = '${sheetRef(names[i])}!B${cycleRows[i]}';
+      if (everyPart) {
+        refs.add(
+          _effective(n == 1 ? cell : '$cell/$n', machine.specialCycles, unit),
+        );
+      } else {
+        final ref = _effective(cell, machine.specialCycles, unit);
+        refs.add(n == 1 ? ref : '($ref)/$n');
+      }
+    }
     final measured =
-        (refs.isNotEmpty || station.isCell) && station.cycleTime != null;
+        (refs.isNotEmpty || station.isMixed) && station.cycleTime != null;
     final prev = station.previousCycleTime;
     // Parallel machines add their capacities: 1 / (1/t1 + 1/t2 + ...);
     // a station that waits for its slowest machine takes the maximum.
@@ -390,18 +407,12 @@ void _writeLine(
               names[groups[k].single],
               g.entries[groups[k].single].study.name,
             )
-          : t(
-              _stationName(
-                station,
-                _machineCount(station, groups[k].length),
-                ll,
-              ),
-            ),
+          : t(_stationName(station, _machineCount(station), ll)),
       !measured
           ? null
-          : station.isCell
-          ? time(station.cycleTime!)
-          : number(cycleFormula),
+          : formula
+          ? number(cycleFormula)
+          : time(station.cycleTime!),
       measured ? number('ROUND(C$row/$sumCell*100,1)', 1) : null,
       measured ? number('ROUND($maxCell-C$row,$decimals)') : null,
       prev == null ? null : time(prev),
@@ -483,7 +494,7 @@ void _writeLine(
       final c = st.conveyorBefore;
       sh.row([
         IntCellValue(st.position + 1),
-        t(_stationName(st, _machineCount(st, groups[st.position].length), ll)),
+        t(_stationName(st, _machineCount(st), ll)),
         b == null ? null : IntCellValue(b.capacity),
         b == null ? null : time(b.storeMicros),
         b == null ? null : time(b.retrieveMicros),
@@ -495,10 +506,10 @@ void _writeLine(
       ]);
     }
   }
-  final cl = ll.cells;
+  final cl = ll.mixed;
   if (cl != null) {
-    for (final st in line.stations.where((st) => st.isCell)) {
-      final cell = st.cell!;
+    for (final st in line.stations.where((st) => st.isMixed)) {
+      final cell = st.resources!;
       sh.gap();
       sh.section('${cl.title}: ${st.position + 1}. ${st.name}');
       sh.note(cl.hint);
@@ -531,17 +542,18 @@ void _writeLine(
         sh.row([
           IntCellValue(o.machines),
           time(o.cycleTime),
-          t(o.machinesAreBottleneck ? cl.machines : cell.slowestLoader!.name),
+          t(o.sharedAreBottleneck ? cl.machines : cell.slowestCoupled!.name),
         ]);
       }
-      sh.note(cl.best(cell.bestMachineCount!, cell.slowestLoader!.name));
+      sh.note(cl.best(cell.bestSharedCount!, cell.slowestCoupled!.name));
     }
   }
   final sl = ll.specials;
   final machines = [
     for (final st in line.stations)
       for (final m in st.machines)
-        if (m.specialCycles.isNotEmpty) m,
+        // Equal machines of a member counted ×n share its rules.
+        if (m.specialCycles.isNotEmpty && m.copy == 1) m,
   ];
   if (sl != null && machines.isNotEmpty) {
     sh.gap();
@@ -585,12 +597,12 @@ String _stationName(LineStation station, int machines, LineReportLabels ll) {
       : '${station.name} ($machines, $text)';
 }
 
-/// Machines of a station with [members] group members: all of them, or for
-/// a loader cell the machines its loaders serve.
-int _machineCount(LineStation station, int members) => station.cell == null
-    ? members
-    : station.cell!.resources
-          .where((r) => r.isMachine)
+/// Machines of a station: all of them (a member counted ×n is n machines),
+/// or for a mixed station the machines sharing the parts.
+int _machineCount(LineStation station) => station.resources == null
+    ? station.machines.length
+    : station.resources!.resources
+          .where((r) => !r.coupled)
           .fold(0, (a, r) => a + r.factor);
 
 /// Formula of a machine's effective cycle time: `(ref + extra time per

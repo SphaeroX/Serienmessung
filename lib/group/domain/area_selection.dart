@@ -2,7 +2,7 @@ import 'group_member.dart';
 import 'stations.dart';
 
 /// [selected] members of a group extended to whole stations: a machine of
-/// a station of parallel machines (or a loader of a cell) brings all
+/// a station of several members brings all
 /// members of its station. [order] is the group's member order, [flags]
 /// the parallel flags as they count for the stations (see
 /// [stationFlags]; an area is a station of its own).

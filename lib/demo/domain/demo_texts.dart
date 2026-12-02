@@ -77,7 +77,7 @@ class DemoTexts {
   /// Four steps of the changeover.
   final List<String> changeoverSteps;
 
-  /// The machine of the loader cell (station 2 of the line).
+  /// The lathe served by the loaders (station 2 of the line).
   final String cellMachine;
 
   /// Four steps of the machine; the last one is waiting for the loader.

@@ -1709,95 +1709,92 @@ class AppLocalizationsEn extends AppLocalizations {
   String get privacyPolicy => 'Privacy policy';
 
   @override
-  String get loaderCell => 'Loader cell';
+  String get stationResources => 'Station members';
 
   @override
-  String get cellLoaderToggle => 'Loader of the machine above';
+  String get coupledToggle => 'Handles every part';
 
   @override
-  String get cellMachinesMenu => 'Number of machines…';
+  String get countMenu => 'Count ×n…';
 
   @override
-  String get cellPartsMenu => 'Parts per cycle…';
+  String get countMachinesTitle => 'Equal machines';
 
   @override
-  String get cellMachinesTitle => 'Equal machines in the cell';
+  String get countMachinesHint =>
+      'How many equal machines this study stands for. They share the parts; the times of this study count for each of them.';
 
   @override
-  String get cellMachinesHint =>
-      'How many machines of this kind the loaders serve in turn. The times of this study count for each of them.';
+  String get countPartsTitle => 'Parts per cycle';
 
   @override
-  String get cellPartsTitle => 'Parts per loader cycle';
+  String get countPartsHint =>
+      'How many parts this member handles in one measured cycle.';
 
   @override
-  String get cellPartsHint =>
-      'How many parts the loader handles in one measured cycle.';
+  String get countLabel => 'Number';
 
   @override
-  String get cellCountLabel => 'Number';
+  String get countInvalid => 'Enter a whole number from 1 to 99';
 
   @override
-  String get cellCountInvalid => 'Enter a whole number from 1';
-
-  @override
-  String cellRoleLoaderParts(int count) {
+  String memberEveryPart(int count) {
     String _temp0 = intl.Intl.pluralLogic(
       count,
       locale: localeName,
-      other: '$count parts',
-      one: '1 part',
+      other: 'Handles every part · $count parts per cycle',
+      one: 'Handles every part',
     );
-    return 'Loader · $_temp0 per cycle';
+    return '$_temp0';
   }
 
   @override
-  String cellRoleMachines(int count) {
-    return 'Machine of the cell · ×$count';
+  String memberMachines(int count) {
+    return '×$count machines';
   }
 
   @override
-  String get cellHint =>
-      'Machines served in turn by loaders. Measure every loader and the machine over the whole cycle, with waiting as steps of their own. In the step list, mark waiting for a machine or for material as waiting time; waiting for another loader on the rail stays unmarked.';
+  String get stationResourcesHint =>
+      'Some members of this station share the parts, others handle every part (e.g. loaders serving the machines). Measure every member over its whole cycle, with waiting as steps of their own, and mark waiting for a machine or for material as waiting time; waiting that belongs to the sequence (e.g. for another loader on the rail) stays unmarked.';
 
   @override
-  String get cellNotMeasured =>
-      'The cell needs times for the machine and for at least one loader.';
+  String get stationResourcesNotMeasured =>
+      'The station needs times for a member sharing the parts and for at least one member handling every part.';
 
   @override
-  String get cellResource => 'Resource';
+  String get resourceColumn => 'Member';
 
   @override
-  String get cellPerPart => 'Per part';
+  String get perPartColumn => 'Per part';
 
   @override
-  String get cellUtilization => 'Utilization';
+  String get utilizationColumn => 'Utilization';
 
   @override
-  String get cellWaiting => 'Waiting per cycle';
+  String get waitingPerCycleColumn => 'Waiting per cycle';
 
   @override
-  String cellMachineCount(String name, int count) {
+  String memberMachineCount(String name, int count) {
     return '$name ×$count';
   }
 
   @override
-  String cellLoaderParts(String name, int count) {
+  String memberPartsPerCycle(String name, int count) {
     return '$name ($count parts per cycle)';
   }
 
   @override
-  String get cellOptionsTitle => 'Cycle time by number of machines';
+  String get machineOptionsTitle => 'Cycle time by number of machines';
 
   @override
-  String get cellMachines => 'Machines';
+  String get machinesColumn => 'Machines';
 
   @override
-  String get cellCycleTime => 'Cell cycle time';
+  String get stationCycleTime => 'Station cycle time';
 
   @override
-  String cellBest(int count, String loader) {
-    return 'From $count machines on, another machine brings nothing: $loader sets the pace.';
+  String machinesBest(int count, String member) {
+    return 'From $count machines on, another machine brings nothing: $member sets the pace.';
   }
 
   @override
@@ -1805,7 +1802,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get stepWaitingTooltip =>
-      'Waiting for a machine or for material: left out in a loader cell';
+      'Waiting for a machine or for material: left out of the station time in the line';
 
   @override
   String get demoCellMachine => 'Lathe';
@@ -1884,12 +1881,6 @@ class AppLocalizationsEn extends AppLocalizations {
     );
     return 'Delete the group \"$name\" and its $_temp0 including all measurements? This cannot be undone.';
   }
-
-  @override
-  String get waitForSlowest => 'Wait for the slowest machine';
-
-  @override
-  String get stationWaitsForSlowest => 'Station waits for its slowest machine';
 
   @override
   String lineWaitingMachines(int count) {

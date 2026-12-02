@@ -73,50 +73,45 @@ void main() {
     await tester.pumpAndSettle();
   }
 
-  Future<bool> waits(WidgetTester tester) async =>
-      (await tester.runAsync(() => StudyRepository(db).getStudy(part1)))!
-          .waitForSlowest;
+  Future<List<bool>> coupled(WidgetTester tester) async => [
+    for (final id in [part1, part2])
+      (await tester.runAsync(() => StudyRepository(db).getStudy(id)))!.coupled,
+  ];
+
+  Future<void> toggle(WidgetTester tester, int studyId, int expected) async {
+    await openMenu(tester, studyId);
+    await tester.tap(find.byKey(const Key('toggleCoupled')));
+    await settleUntil(
+      tester,
+      () =>
+          find.textContaining('Handles every part').evaluate().length ==
+          expected,
+    );
+  }
 
   group('group screen', () {
-    testWidgets('a parallel station is switched to wait for the slowest '
-        'machine and back', (tester) async {
+    testWidgets('both machines of a station handle every part and back', (
+      tester,
+    ) async {
       await pump(tester, GroupScreen(groupId: groupId));
-      expect(find.text('Station waits for its slowest machine'), findsNothing);
-
-      // Any machine of the station offers the option.
-      await openMenu(tester, part2);
-      await tester.tap(find.byKey(const Key('toggleWaitForSlowest')));
-      await settleUntil(
-        tester,
-        () => find
-            .text('Station waits for its slowest machine')
-            .evaluate()
-            .isNotEmpty,
-      );
-      expect(await waits(tester), isTrue);
-      expect(
-        find.text('Station waits for its slowest machine'),
-        findsOneWidget,
-      );
+      expect(find.textContaining('Handles every part'), findsNothing);
+      await toggle(tester, part2, 1);
+      await toggle(tester, part1, 2);
+      expect(await coupled(tester), [true, true]);
 
       await openMenu(tester, part1);
       expect(
         tester
             .widget<CheckedPopupMenuItem<Object?>>(
-              find.byKey(const Key('toggleWaitForSlowest')),
+              find.byKey(const Key('toggleCoupled')),
             )
             .checked,
         isTrue,
       );
-      await tester.tap(find.byKey(const Key('toggleWaitForSlowest')));
-      await settleUntil(
-        tester,
-        () => find
-            .text('Station waits for its slowest machine')
-            .evaluate()
-            .isEmpty,
-      );
-      expect(await waits(tester), isFalse);
+      await tester.tapAt(const Offset(5, 5));
+      await tester.pumpAndSettle();
+      await toggle(tester, part1, 1);
+      expect(await coupled(tester), [false, true]);
     });
 
     testWidgets('a station with one machine has no such option', (
@@ -124,16 +119,17 @@ void main() {
     ) async {
       await pump(tester, GroupScreen(groupId: groupId));
       await openMenu(tester, saw);
-      expect(find.byKey(const Key('toggleWaitForSlowest')), findsNothing);
+      expect(find.byKey(const Key('toggleCoupled')), findsNothing);
     });
   });
 
   testWidgets('line screen: the waiting station runs at its slowest machine', (
     tester,
   ) async {
-    await tester.runAsync(
-      () => GroupRepository(db).setWaitForSlowest(part1, true),
-    );
+    await tester.runAsync(() async {
+      await GroupRepository(db).setCoupled(part1, true);
+      await GroupRepository(db).setCoupled(part2, true);
+    });
     await pump(tester, LineScreen(groupId: groupId));
     await settleUntil(
       tester,

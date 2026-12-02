@@ -5,8 +5,8 @@ import 'package:flutter_test/flutter_test.dart';
 
 import 'parallel_line_test.dart' show machine, s;
 
-/// A machine; [waits] on the first machine of a station makes the station
-/// wait for its slowest machine.
+/// A machine; [waits] marks it as handling every part of its station. A
+/// station whose members all handle every part waits for its slowest one.
 LineStationInput m(
   String name,
   double seconds, {
@@ -19,7 +19,7 @@ LineStationInput m(
   current: machine(seconds),
   previous: previous == null ? null : machine(previous),
   parallel: parallel,
-  waitForSlowest: waits,
+  coupled: waits,
 );
 
 void main() {
@@ -29,10 +29,10 @@ void main() {
       final line = LineAnalysis.of([
         m('Saw', 12),
         m('Part 1', 30, waits: true),
-        m('Part 2', 40, parallel: true),
-        m('Part 3', 50, parallel: true),
-        m('Part 4', 35, parallel: true),
-        m('Part 5', 45, parallel: true),
+        m('Part 2', 40, parallel: true, waits: true),
+        m('Part 3', 50, parallel: true, waits: true),
+        m('Part 4', 35, parallel: true, waits: true),
+        m('Part 5', 45, parallel: true, waits: true),
       ]);
       expect(line.stations, hasLength(2));
       final parts = line.stations[1];
@@ -55,13 +55,14 @@ void main() {
       expect(line.stations.single.cycleTime, closeTo(12 * s, 1));
     });
 
-    test('the option counts on the first machine of the station only', () {
+    test('one member sharing the parts makes a mixed station', () {
       final line = LineAnalysis.of([
         m('A', 20),
         m('B', 30, parallel: true, waits: true),
       ]);
       expect(line.stations.single.waitsForSlowest, isFalse);
-      expect(line.stations.single.cycleTime, closeTo(12 * s, 1));
+      expect(line.stations.single.isMixed, isTrue);
+      expect(line.stations.single.cycleTime, closeTo(30 * s, 1));
     });
 
     test('a single machine has nothing to wait for', () {
@@ -70,27 +71,12 @@ void main() {
       expect(line.stations[0].cycleTime, closeTo(20 * s, 1));
     });
 
-    test('a loader cell is no waiting station', () {
-      final line = LineAnalysis.of([
-        m('Lathe', 60, waits: true),
-        LineStationInput(
-          name: 'Loader',
-          mode: StudyMode.simple,
-          current: machine(20),
-          parallel: true,
-          cellLoader: true,
-        ),
-      ]);
-      expect(line.stations.single.isCell, isTrue);
-      expect(line.stations.single.waitsForSlowest, isFalse);
-    });
-
     test('the previous time is the slowest previous machine', () {
       final line = LineAnalysis.of([
         m('A', 20, waits: true, previous: 18),
-        m('B', 30, parallel: true, previous: 33),
+        m('B', 30, parallel: true, previous: 33, waits: true),
         m('C', 10, waits: true, previous: 9),
-        m('D', 10, parallel: true),
+        m('D', 10, parallel: true, waits: true),
       ]);
       expect(line.stations[0].previousCycleTime, closeTo(33 * s, 1));
       expect(line.stations[1].previousCycleTime, isNull);
@@ -101,7 +87,7 @@ void main() {
     test('every machine stops the line', () {
       final line = LineAnalysis.of([
         m('Part 1', 30, waits: true),
-        m('Part 2', 40, parallel: true),
+        m('Part 2', 40, parallel: true, waits: true),
         m('Press 1', 80),
         m('Press 2', 80, parallel: true),
       ]);
@@ -123,7 +109,7 @@ void main() {
     test('another failure leaves the waiting station at its slowest pace', () {
       final line = LineAnalysis.of([
         m('Part 1', 30, waits: true),
-        m('Part 2', 40, parallel: true),
+        m('Part 2', 40, parallel: true, waits: true),
         m('Press 1', 30),
         m('Press 2', 30, parallel: true),
       ]);

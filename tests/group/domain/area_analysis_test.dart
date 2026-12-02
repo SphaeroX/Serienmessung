@@ -46,8 +46,7 @@ LineStationInput input(
   mode: StudyMode.timeStudy,
   current: analysis(seconds),
   parallel: parallel,
-  waitForSlowest: wait,
-  cellLoader: loader,
+  coupled: wait || loader,
 );
 
 LineArea area(String name, int start, int end) => LineArea(
@@ -71,7 +70,7 @@ void main() {
   final inputs = [
     input('A', 30),
     input('P1', 50, wait: true),
-    input('P2', 40, parallel: true),
+    input('P2', 40, parallel: true, wait: true),
     input('Q', 20),
     input('M', 80),
     input('L', 10, parallel: true, loader: true),

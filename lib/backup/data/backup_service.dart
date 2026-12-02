@@ -4,6 +4,7 @@ import 'package:sqflite/sqflite.dart';
 
 import '../../core/database.dart';
 import '../../study/data/study_repository.dart';
+import '../../study/domain/study.dart';
 
 /// Identifies backup files of this app.
 const backupFormat = 'cyclescope-backup';
@@ -14,8 +15,8 @@ const backupFormat = 'cyclescope-backup';
 /// number, `recordedAt` per time and the archived `revisions`. v1 files are
 /// still imported (those fields are optional). Later optional fields keep
 /// the version: `parallel`, buffer and conveyor fields, `specialCycles`,
-/// and for loader cells `cellLoader`, `cellParts`, `cellMachines` per
-/// study and `waiting` per step, and for nested groups `parentRef` (only
+/// the station role `coupled` and `count` per study and `waiting` per
+/// step, and for nested groups `parentRef` (only
 /// when the parent group is in the file too) and `parentPosition` per
 /// group. An older app reads such a file with all groups side by side.
 const backupVersion = 2;
@@ -142,15 +143,13 @@ class BackupService {
             : null,
         'groupPosition': s['group_position'],
         'parallel': s['parallel'] == 1,
-        'waitForSlowest': s['wait_for_slowest'] == 1,
+        'coupled': s['coupled'] == 1,
+        'count': s['member_count'],
         'bufferCapacity': s['buffer_capacity'],
         'bufferStore': s['buffer_store_us'],
         'bufferRetrieve': s['buffer_retrieve_us'],
         'conveyorCapacity': s['conveyor_capacity'],
         'conveyorTransport': s['conveyor_transport_us'],
-        'cellLoader': s['cell_loader'] == 1,
-        'cellParts': s['cell_parts'],
-        'cellMachines': s['cell_machines'],
         'revision': s['revision'],
         'steps': [
           for (final st in steps)
@@ -360,12 +359,8 @@ class BackupService {
           'revision': s['revision'] as int? ?? 1,
           'parallel': groupId != null && s['parallel'] == true ? 1 : 0,
           if (groupId != null) ...{
-            'cell_loader': s['parallel'] == true && s['cellLoader'] == true
-                ? 1
-                : 0,
-            'cell_parts': s['cellParts'] as int? ?? 1,
-            'cell_machines': s['cellMachines'] as int? ?? 1,
-            'wait_for_slowest': s['waitForSlowest'] == true ? 1 : 0,
+            'coupled': s['coupled'] == true ? 1 : 0,
+            'member_count': s['count'] as int? ?? 1,
             'buffer_capacity': s['bufferCapacity'] as int? ?? 0,
             'buffer_store_us': s['bufferStore'] as int? ?? 0,
             'buffer_retrieve_us': s['bufferRetrieve'] as int? ?? 0,
@@ -416,7 +411,8 @@ class BackupService {
         imported++;
         if (s['mode'] == 'video') videos++;
       }
-      // A study right behind an area is never parallel (nor a loader).
+      // A study right behind an area is never parallel, a study alone in
+      // its station handles no part on its own.
       for (final id in {...groupIds.values}) {
         await StudyRepository.tidyStations(txn, id);
       }
@@ -588,12 +584,12 @@ class BackupService {
               st['stepRef'] is int,
         ) &&
         (r['measurements'] as List).every(time);
-    bool count(Object? n) => n == null || (n is int && n >= 1);
+    bool count(Object? n) =>
+        n == null || (n is int && n >= 1 && n <= Study.maxCount);
     for (final s in studies) {
       final ok =
           s is Map &&
-          count(s['cellParts']) &&
-          count(s['cellMachines']) &&
+          count(s['count']) &&
           s['name'] is String &&
           modes.contains(s['mode']) &&
           s['createdAt'] is int &&

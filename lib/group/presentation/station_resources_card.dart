@@ -3,19 +3,19 @@ import 'package:flutter/material.dart';
 import '../../core/time_format.dart';
 import '../../l10n/app_localizations.dart';
 import '../domain/line_analysis.dart';
-import '../domain/loader_cell.dart';
+import '../domain/station_resources.dart';
 
-/// Name of a cell resource with its count: "Machine ×3", "Loader (2 parts
+/// Name of a station member with its count: "Machine ×3", "Loader (2 parts
 /// per cycle)".
-String cellResourceName(AppLocalizations l, CellResource r) => r.isMachine
-    ? (r.factor == 1 ? r.name : l.cellMachineCount(r.name, r.factor))
-    : (r.factor == 1 ? r.name : l.cellLoaderParts(r.name, r.factor));
+String resourceName(AppLocalizations l, StationResource r) => !r.coupled
+    ? (r.factor == 1 ? r.name : l.memberMachineCount(r.name, r.factor))
+    : (r.factor == 1 ? r.name : l.memberPartsPerCycle(r.name, r.factor));
 
-/// The loader cell of [station]: time per part, utilization and waiting
-/// time of every machine and loader, and the cell cycle time for 1 to 6
+/// The members of the mixed [station]: time per part, utilization and
+/// waiting time of each, and the station cycle time for 1 to 6
 /// machines.
-class LoaderCellCard extends StatelessWidget {
-  const LoaderCellCard({
+class StationResourcesCard extends StatelessWidget {
+  const StationResourcesCard({
     super.key,
     required this.station,
     required this.time,
@@ -32,7 +32,7 @@ class LoaderCellCard extends StatelessWidget {
   Widget build(BuildContext context) {
     final l = AppLocalizations.of(context);
     final theme = Theme.of(context);
-    final cell = station.cell!;
+    final res = station.resources!;
     final pos = station.position;
     final small = theme.textTheme.bodySmall;
     final head = theme.textTheme.labelSmall;
@@ -49,14 +49,14 @@ class LoaderCellCard extends StatelessWidget {
         child: child,
       ),
     );
-    final options = cell.options();
-    final best = cell.bestMachineCount;
-    final slowest = cell.slowestLoader;
-    final machines = cell.resources
-        .where((r) => r.isMachine)
+    final options = res.options();
+    final best = res.bestSharedCount;
+    final slowest = res.slowestCoupled;
+    final machines = res.resources
+        .where((r) => !r.coupled)
         .fold<int>(0, (a, r) => a + r.factor);
     return Card(
-      key: Key('lineCell_$pos'),
+      key: Key('stationResources_$pos'),
       margin: const EdgeInsets.fromLTRB(16, 0, 0, 8),
       color: theme.colorScheme.surfaceContainerHighest,
       child: Padding(
@@ -64,11 +64,12 @@ class LoaderCellCard extends StatelessWidget {
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            Text(l.loaderCell, style: theme.textTheme.titleSmall),
+            Text(l.stationResources, style: theme.textTheme.titleSmall),
             const SizedBox(height: 2),
-            Text(l.cellHint, style: small),
+            Text(l.stationResourcesHint, style: small),
             const SizedBox(height: 8),
-            if (!cell.measured) Text(l.cellNotMeasured, style: mark(true)),
+            if (!res.measured)
+              Text(l.stationResourcesNotMeasured, style: mark(true)),
             Table(
               columnWidths: const {
                 0: FlexColumnWidth(2.2),
@@ -80,25 +81,25 @@ class LoaderCellCard extends StatelessWidget {
               children: [
                 TableRow(
                   children: [
-                    cell_(Text(l.cellResource, style: head), right: false),
-                    cell_(Text(l.cellPerPart, style: head)),
-                    cell_(Text(l.cellUtilization, style: head)),
+                    cell_(Text(l.resourceColumn, style: head), right: false),
+                    cell_(Text(l.perPartColumn, style: head)),
+                    cell_(Text(l.utilizationColumn, style: head)),
                     cell_(
                       Text(
-                        l.cellWaiting,
+                        l.waitingPerCycleColumn,
                         style: head,
                         textAlign: TextAlign.right,
                       ),
                     ),
                   ],
                 ),
-                for (final (i, r) in cell.resources.indexed)
+                for (final (i, r) in res.resources.indexed)
                   TableRow(
                     children: [
                       cell_(
                         Text(
-                          cellResourceName(l, r),
-                          key: Key('cellResource_${pos}_$i'),
+                          resourceName(l, r),
+                          key: Key('resource_${pos}_$i'),
                           style: mark(r.isBottleneck),
                         ),
                         right: false,
@@ -106,7 +107,7 @@ class LoaderCellCard extends StatelessWidget {
                       cell_(
                         Text(
                           r.perPart == null ? '–' : time(r.perPart!),
-                          key: Key('cellPerPart_${pos}_$i'),
+                          key: Key('resourcePerPart_${pos}_$i'),
                           style: mark(r.isBottleneck),
                         ),
                       ),
@@ -115,14 +116,14 @@ class LoaderCellCard extends StatelessWidget {
                           r.utilization == null
                               ? '–'
                               : '${formatNumber(r.utilization! * 100, 1, locale: locale)} %',
-                          key: Key('cellUtilization_${pos}_$i'),
+                          key: Key('resourceUtilization_${pos}_$i'),
                           style: small,
                         ),
                       ),
                       cell_(
                         Text(
                           r.idlePerCycle == null ? '–' : time(r.idlePerCycle!),
-                          key: Key('cellWaiting_${pos}_$i'),
+                          key: Key('resourceWaiting_${pos}_$i'),
                           style: small,
                         ),
                       ),
@@ -132,7 +133,7 @@ class LoaderCellCard extends StatelessWidget {
             ),
             if (options.isNotEmpty) ...[
               const SizedBox(height: 12),
-              Text(l.cellOptionsTitle, style: theme.textTheme.labelLarge),
+              Text(l.machineOptionsTitle, style: theme.textTheme.labelLarge),
               Table(
                 columnWidths: const {
                   0: FlexColumnWidth(),
@@ -142,10 +143,10 @@ class LoaderCellCard extends StatelessWidget {
                 children: [
                   TableRow(
                     children: [
-                      cell_(Text(l.cellMachines, style: head), right: false),
+                      cell_(Text(l.machinesColumn, style: head), right: false),
                       cell_(
                         Text(
-                          l.cellCycleTime,
+                          l.stationCycleTime,
                           style: head,
                           textAlign: TextAlign.right,
                         ),
@@ -175,7 +176,7 @@ class LoaderCellCard extends StatelessWidget {
                         cell_(
                           Text(
                             time(o.cycleTime),
-                            key: Key('cellOption_${pos}_${o.machines}'),
+                            key: Key('machineOption_${pos}_${o.machines}'),
                             style: small?.copyWith(
                               fontWeight: o.machines == best
                                   ? FontWeight.bold
@@ -185,11 +186,11 @@ class LoaderCellCard extends StatelessWidget {
                         ),
                         cell_(
                           Text(
-                            o.machinesAreBottleneck
-                                ? l.cellMachines
+                            o.sharedAreBottleneck
+                                ? l.machinesColumn
                                 : slowest!.name,
                             key: Key(
-                              'cellOptionBottleneck_${pos}_${o.machines}',
+                              'machineOptionBottleneck_${pos}_${o.machines}',
                             ),
                             style: small,
                             textAlign: TextAlign.right,
@@ -203,8 +204,8 @@ class LoaderCellCard extends StatelessWidget {
                 Padding(
                   padding: const EdgeInsets.only(top: 6),
                   child: Text(
-                    l.cellBest(best, slowest.name),
-                    key: Key('cellBest_$pos'),
+                    l.machinesBest(best, slowest.name),
+                    key: Key('machinesBest_$pos'),
                     style: small?.copyWith(fontWeight: FontWeight.w600),
                   ),
                 ),

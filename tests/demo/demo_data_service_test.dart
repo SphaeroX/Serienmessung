@@ -60,10 +60,8 @@ void main() {
                 : CycleTimeMethod.parse(s.cycleTimeMethod!),
           ),
           parallel: s.parallel,
-          waitForSlowest: s.waitForSlowest,
-          cellLoader: s.isCellLoader,
-          cellParts: s.cellParts,
-          cellMachines: s.cellMachines,
+          coupled: s.coupled,
+          count: s.count,
           buffer: s.hasBuffer
               ? LineBuffer(
                   capacity: s.bufferCapacity,
@@ -97,7 +95,7 @@ void main() {
       [for (final s in line) s.name],
       [
         t.saw,
-        // The loader cell: three lathes served by three loaders.
+        // Three lathes served by three loaders (one mixed station).
         t.cellMachine,
         t.cellLoader(1),
         t.cellLoader(2),
@@ -135,14 +133,15 @@ void main() {
         false,
       ],
     );
-    // Only the cover and seal station waits for its slowest machine; the
-    // option is stored on its first machine.
+    // The loaders handle every part of the lathes' station; cover and
+    // seal each make a part of one unit, so that station waits for its
+    // slowest machine.
     expect(
       [
         for (var i = 0; i < line.length; i++)
-          if (line[i].waitForSlowest) i,
+          if (line[i].coupled) i,
       ],
-      [8],
+      [2, 3, 4, 8, 9],
     );
     expect(
       [for (final s in line) s.mode],
@@ -291,11 +290,12 @@ void main() {
     final groupId = await demo.load(t);
     final line = await lineOf(groupId);
 
-    // Saw, loader cell, milling centres, washer, cover and seal, assembly,
-    // test benches, packing. The cell counts as one machine.
+    // Saw, lathes with their loaders, milling centres, washer, cover and
+    // seal, assembly, test benches, packing. The mixed station of lathes
+    // and loaders counts as one machine.
     expect(line.stations, hasLength(8));
     expect(
-      [for (final st in line.stations) st.isCell],
+      [for (final st in line.stations) st.isMixed],
       [false, true, false, false, false, false, false, false],
     );
     expect(
@@ -361,12 +361,12 @@ void main() {
     expect(await StudyRepository(db).getStudy(own), isNotNull);
     // Plant, housing line and shipping per load.
     expect(await GroupRepository(db).listGroups(), hasLength(2 * 3));
-    // 15 line members (4 of them the loader cell), 2 shipping machines and
+    // 15 line members (4 of them lathes and loaders), 2 shipping machines and
     // 1 changeover study per load.
     expect(await StudyRepository(db).listStudies(), hasLength(1 + 2 * 18));
   });
 
-  group('loader cell', () {
+  group('lathes and loaders', () {
     /// The four members of the cell: station 2 of the demo line.
     Future<List<Study>> cellMembers() async =>
         (await members(await demo.load(t))).sublist(1, 5);
@@ -384,12 +384,9 @@ void main() {
             t.cellMagazineLoader,
           ],
         );
-        expect(
-          [for (final s in cell) s.isCellLoader],
-          [false, true, true, true],
-        );
-        expect([for (final s in cell) s.cellMachines], [3, 1, 1, 1]);
-        expect([for (final s in cell) s.cellParts], [1, 1, 1, 1]);
+        expect([for (final s in cell) s.coupled], [false, true, true, true]);
+        expect([for (final s in cell) s.parallel], [false, true, true, true]);
+        expect([for (final s in cell) s.count], [3, 1, 1, 1]);
         expect(
           [for (final s in cell) s.mode],
           [
@@ -434,15 +431,15 @@ void main() {
         final station = line.stations[1];
         // The cell is faster than the milling centres and waits for them.
         expect(station.isBottleneck, isFalse);
-        expect(station.isCell, isTrue);
+        expect(station.isMixed, isTrue);
         expect(station.measured, isTrue);
-        final cell = station.cell!;
+        final cell = station.resources!;
         expect(cell.resources.every((r) => r.measured), isTrue);
         // About 32 s per part at loader 1; a machine is occupied about 88 s.
         expect(station.cycleTime! / _s, closeTo(32, 1.5));
-        expect(cell.machineTime! / _s, closeTo(88, 2));
+        expect(cell.sharedTime! / _s, closeTo(88, 2));
         expect(cell.bottleneck.single.name, t.cellLoader(1));
-        expect(cell.bestMachineCount, 3);
+        expect(cell.bestSharedCount, 3);
         // Loader 2 about 20 s, the magazine loader 15 s per part.
         expect(cell.resources[2].perPart! / _s, closeTo(20, 1.5));
         expect(cell.resources[3].perPart! / _s, closeTo(15, 0.001));

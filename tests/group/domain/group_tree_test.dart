@@ -6,25 +6,20 @@ import 'package:flutter_test/flutter_test.dart';
 
 var _id = 0;
 
-StudyMember study(
-  String name, {
-  bool parallel = false,
-  bool loader = false,
-  bool wait = false,
-}) => StudyMember(
-  Study(
-    id: ++_id,
-    name: name,
-    description: '',
-    mode: StudyMode.simple,
-    createdAt: DateTime(2026),
-    lastActiveAt: DateTime(2026),
-    parallel: parallel,
-    cellLoader: loader,
-    waitForSlowest: wait,
-    bufferCapacity: name.startsWith('Buf') ? 3 : 0,
-  ),
-);
+StudyMember study(String name, {bool parallel = false, bool coupled = false}) =>
+    StudyMember(
+      Study(
+        id: ++_id,
+        name: name,
+        description: '',
+        mode: StudyMode.simple,
+        createdAt: DateTime(2026),
+        lastActiveAt: DateTime(2026),
+        parallel: parallel,
+        coupled: coupled,
+        bufferCapacity: name.startsWith('Buf') ? 3 : 0,
+      ),
+    );
 
 StudyGroup group(int id, String name) =>
     StudyGroup(id: id, name: name, description: '', createdAt: DateTime(2026));
@@ -89,24 +84,26 @@ void main() {
   test('a parallel study at the start of an area or behind one is a station '
       'of its own', () {
     final line = flattenGroup(1, {
-      1: [study('A'), area(2, 'X'), study('B', parallel: true, loader: true)],
-      2: [study('X1', parallel: true, loader: true), study('X2')],
+      1: [study('A'), area(2, 'X'), study('B', parallel: true, coupled: true)],
+      2: [study('X1', parallel: true, coupled: true), study('X2')],
     });
     expect(
       [for (final e in line.entries) e.study.parallel],
       [false, false, false, false],
     );
+    // Handling every part only counts in a station of several members;
+    // the flag itself stays as stored.
     expect(
-      [for (final e in line.entries) e.study.cellLoader],
-      [false, false, false, false],
+      [for (final e in line.entries) e.study.coupled],
+      [false, true, false, true],
     );
   });
 
   test('the other line fields stay as they are', () {
     final line = flattenGroup(1, {
-      1: [study('A', wait: true), study('A2', parallel: true), study('Buf')],
+      1: [study('A', coupled: true), study('A2', parallel: true), study('Buf')],
     });
-    expect(line.entries[0].study.waitForSlowest, isTrue);
+    expect(line.entries[0].study.coupled, isTrue);
     expect(line.entries[1].study.parallel, isTrue);
     expect(line.entries[2].study.bufferCapacity, 3);
   });

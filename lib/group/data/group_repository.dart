@@ -200,7 +200,7 @@ class GroupRepository {
   /// Makes [members] of group [groupId] – whole stations in a row (see
   /// `expandToStations`, `isContiguous`) – a new area named [name] at the
   /// place of the first of them; returns its id. Everything inside keeps
-  /// its fields (parallel, loaders, waiting, buffers and conveyors, areas
+  /// its fields (parallel, every part, count, buffers and conveyors, areas
   /// become sub-areas). What stood before the first member (buffer,
   /// conveyor) becomes the link before the new area, unless the members
   /// start the group. The flattened line stays the same. Throws an
@@ -376,8 +376,7 @@ class GroupRepository {
             'group_id': groupId,
             'group_position': position,
             'parallel': 0,
-            ..._noCell,
-            StudyRepository.waitColumn: 0,
+            ..._noRole,
             ..._noBuffer,
           },
           where: 'id = ?',
@@ -390,71 +389,45 @@ class GroupRepository {
   /// before it.
   ///
   /// A member working in parallel is no station of its own, so it loses
-  /// its buffer; its station follows the option of the station it joins. A
-  /// member switched back to serial keeps the option of the station it
-  /// leaves for itself and the machines behind it.
-  ///
-  /// Either way the member is no loader of a cell (any more), see
-  /// [setCellLoader].
+  /// its buffer and conveyor. A member alone in its station afterwards no
+  /// longer handles every part, see [StudyRepository.tidyStations].
   ///
   /// A study right behind an area cannot work in parallel (an area is
   /// always a station boundary); switching it on does nothing there.
   Future<void> setParallel(int studyId, bool parallel) =>
       _db.db.transaction((txn) async {
         if (parallel && await _behindArea(txn, studyId)) return;
-        final station = await _stationOf(txn, studyId);
         await txn.update(
           'study',
-          {
-            'parallel': parallel ? 1 : 0,
-            'cell_loader': 0,
-            if (parallel) ..._noBuffer,
-            if (!parallel && station != null)
-              StudyRepository.waitColumn: station.waits ? 1 : 0,
-          },
+          {'parallel': parallel ? 1 : 0, if (parallel) ..._noBuffer},
           where: 'id = ?',
           whereArgs: [studyId],
         );
-        if (station != null) {
-          await StudyRepository.tidyStations(txn, station.groupId);
+        final groupId = await StudyRepository.groupOf(txn, studyId);
+        if (groupId != null) {
+          await StudyRepository.tidyStations(txn, groupId);
         }
       });
 
-  /// Sets whether the station of study [studyId] (any of its machines)
-  /// waits for its slowest machine: the parallel machines each make a part
-  /// of one unit instead of sharing the work. Nothing happens for a
-  /// station with a single machine and for a loader cell.
-  Future<void> setWaitForSlowest(int studyId, bool wait) =>
-      _db.db.transaction((txn) async {
-        final station = await _stationOf(txn, studyId);
-        if (station == null || station.ids.length < 2 || station.isCell) {
-          return;
-        }
-        await txn.update(
-          'study',
-          {StudyRepository.waitColumn: wait ? 1 : 0},
-          where: 'id = ?',
-          whereArgs: [station.ids.first],
-        );
-      });
-
-  /// The station of group member [studyId]: its machines in order,
-  /// whether it waits for its slowest machine and whether it is a loader
-  /// cell. Null without a group.
-  static Future<({int groupId, List<int> ids, bool waits, bool isCell})?>
-  _stationOf(DatabaseExecutor db, int studyId) async {
-    final groupId = await StudyRepository.groupOf(db, studyId);
-    if (groupId == null) return null;
-    final members = await StudyRepository.memberRows(db, groupId);
+  /// Sets whether study [studyId] handles every part of its station
+  /// instead of sharing the parts with the station's other members.
+  /// Nothing happens for a member alone in its station.
+  Future<void> setCoupled(int studyId, bool coupled) => _db.db.transaction((
+    txn,
+  ) async {
+    final groupId = await StudyRepository.groupOf(txn, studyId);
+    if (groupId == null) return;
+    final members = await StudyRepository.memberRows(txn, groupId);
     final station = stationGroups(StudyRepository.memberStationFlags(members))
         .firstWhere((s) => s.any((k) => _isStudy(members[k], studyId)));
-    return (
-      groupId: groupId,
-      ids: [for (final k in station) members[k]['id'] as int],
-      waits: members[station.first][StudyRepository.waitColumn] == 1,
-      isCell: station.skip(1).any((k) => members[k]['cell_loader'] == 1),
+    if (coupled && station.length < 2) return;
+    await txn.update(
+      'study',
+      {'coupled': coupled ? 1 : 0},
+      where: 'id = ?',
+      whereArgs: [studyId],
     );
-  }
+  });
 
   static bool _isStudy(Map<String, Object?> row, int studyId) =>
       row['area'] == 0 && row['id'] == studyId;
@@ -468,48 +441,15 @@ class GroupRepository {
     return i > 0 && members[i - 1]['area'] == 1;
   }
 
-  /// Makes study [studyId] a loader of the station of the group member
-  /// before it, which turns that station into a loader cell: the loader
-  /// serves the station's machines instead of being a machine itself. Like
-  /// a parallel machine it is no station of its own (no buffer, no
-  /// conveyor). Switching the role off makes it a station of its own.
-  ///
-  /// A loader cell never waits for its slowest machine, see
-  /// [StudyRepository.tidyStations]. A study right behind an area cannot be
-  /// a loader; switching it on does nothing there.
-  Future<void> setCellLoader(int studyId, bool loader) =>
-      _db.db.transaction((txn) async {
-        if (loader && await _behindArea(txn, studyId)) return;
-        await txn.update(
-          'study',
-          {
-            'parallel': loader ? 1 : 0,
-            'cell_loader': loader ? 1 : 0,
-            if (loader) ..._noBuffer,
-          },
-          where: 'id = ?',
-          whereArgs: [studyId],
-        );
-        final groupId = await StudyRepository.groupOf(txn, studyId);
-        if (groupId != null) {
-          await StudyRepository.tidyStations(txn, groupId);
-        }
-      });
-
-  /// Parts the loader [studyId] handles per own cycle (at least 1).
-  Future<void> setCellParts(int studyId, int parts) =>
-      _setCount(studyId, 'cell_parts', parts);
-
-  /// Number of equal machines study [studyId] stands for in a loader cell
-  /// (at least 1).
-  Future<void> setCellMachines(int studyId, int machines) =>
-      _setCount(studyId, 'cell_machines', machines);
-
-  Future<void> _setCount(int studyId, String column, int value) {
-    if (value < 1) throw ArgumentError.value(value, column, 'must be >= 1');
+  /// Number of equal machines study [studyId] stands for, or parts it
+  /// handles per own cycle when it handles every part (at least 1).
+  Future<void> setCount(int studyId, int count) {
+    if (count < 1 || count > Study.maxCount) {
+      throw ArgumentError.value(count, 'count', 'must be 1..${Study.maxCount}');
+    }
     return _db.db.update(
       'study',
-      {column: value},
+      {'member_count': count},
       where: 'id = ?',
       whereArgs: [studyId],
     );
@@ -601,12 +541,8 @@ class GroupRepository {
     whereArgs: [groupId],
   );
 
-  /// A member outside a loader cell.
-  static const _noCell = {
-    'cell_loader': 0,
-    'cell_parts': 1,
-    'cell_machines': 1,
-  };
+  /// A member without a role in a station.
+  static const _noRole = {'coupled': 0, 'member_count': 1};
 
   /// Everything that connects a station to the one before it.
   static const _noBuffer = {
@@ -622,8 +558,8 @@ class GroupRepository {
   ///
   /// With [moved] (the one member that changed its place) the stations are
   /// kept together, see [parallelAfterMove]: a first machine that moves
-  /// away hands its station (with buffer, conveyor and the option to wait
-  /// for the slowest machine) to the next machine, a member dropped inside
+  /// away hands its station (with buffer and conveyor) to the next
+  /// machine, a member dropped inside
   /// a station joins it (and loses its own buffer and conveyor), anywhere
   /// else it becomes a station of its own.
   ///
@@ -649,10 +585,9 @@ class GroupRepository {
   /// Sets the order of the studies and areas of group [groupId] to
   /// [order]. [moved] keeps the stations together like in [reorder]; an
   /// area dropped inside a station splits it: the machine behind the area
-  /// becomes the first of a station of its own (no loader, no buffer or
-  /// conveyor of its own – they stay before the first part) and keeps the
-  /// option to wait for the slowest machine, as far as
-  /// [StudyRepository.tidyStations] leaves it.
+  /// becomes the first of a station of its own (no buffer or conveyor of
+  /// its own – they stay before the first part) and keeps handling every
+  /// part, as far as [StudyRepository.tidyStations] leaves it.
   Future<void> reorderMembers(
     int groupId,
     List<MemberKey> order, {
@@ -742,8 +677,6 @@ class GroupRepository {
         {
           'group_position': i,
           if (move != null) 'parallel': move.parallel[i] ? 1 : 0,
-          // Only a member of a station can be a loader of its cell.
-          if (move != null && !move.parallel[i]) 'cell_loader': 0,
         },
         where: 'id = ? AND group_id = ?',
         whereArgs: [key.id, groupId],
@@ -758,7 +691,6 @@ class GroupRepository {
       await txn.update(
         'study',
         {
-          StudyRepository.waitColumn: members[from][StudyRepository.waitColumn],
           // Nothing stands before the first member of a group.
           if (from > 0)
             for (final c in StudyRepository.stationLinkColumns)
@@ -770,18 +702,10 @@ class GroupRepository {
     }
     final split = move.split;
     if (split != null) {
-      // The part behind the area keeps the option of the station it came
-      // from; buffer and conveyor stay before the first part.
-      final oldIndex = old.indexOf(order[split]);
-      final station = stationGroups(StudyRepository.memberStationFlags(members))
-          .firstWhere((s) => s.contains(oldIndex));
+      // Buffer and conveyor stay before the first part of the station.
       await txn.update(
         'study',
-        {
-          ..._noBuffer,
-          StudyRepository.waitColumn:
-              members[station.first][StudyRepository.waitColumn],
-        },
+        _noBuffer,
         where: 'id = ?',
         whereArgs: [order[split].id],
       );
@@ -791,7 +715,7 @@ class GroupRepository {
     if (!moved!.isArea && (newHead != null || move.parallel[to])) {
       await txn.update(
         'study',
-        {..._noBuffer, StudyRepository.waitColumn: 0},
+        _noBuffer,
         where: 'id = ?',
         whereArgs: [moved.id],
       );

@@ -10,8 +10,8 @@ import '../../l10n/app_localizations.dart';
 import '../domain/area_analysis.dart';
 import '../domain/failure_risk.dart';
 import '../domain/line_analysis.dart';
-import 'loader_cell_card.dart';
 import 'simulation_screen.dart';
+import 'station_resources_card.dart';
 
 /// The studies of a group looked at as one line: key figures, a stacked bar
 /// chart (yamazumi) of the stations in group order and the station list.
@@ -316,7 +316,6 @@ class _LineBody extends StatelessWidget {
                         l.lineShare(
                           '${formatNumber(st.share * 100, 1, locale: locale)} %',
                         ),
-                        if (st.isCell) l.loaderCell,
                         if (st.isParallel) ...[
                           st.waitsForSlowest
                               ? l.lineWaitingMachines(st.machines.length)
@@ -326,6 +325,7 @@ class _LineBody extends StatelessWidget {
                         ],
                         for (final m in st.machines)
                           if (m.specialCycles.isNotEmpty &&
+                              m.copy == 1 &&
                               m.baseCycleTime != null)
                             l.lineSpecialIncluded(m.name, t(m.baseCycleTime!)),
                         if (st.isBottleneck)
@@ -355,7 +355,8 @@ class _LineBody extends StatelessWidget {
                     ),
             ),
           ),
-          if (st.isCell) LoaderCellCard(station: st, time: t, locale: locale),
+          if (st.isMixed)
+            StationResourcesCard(station: st, time: t, locale: locale),
         ],
         ..._risk(FailureRisk.of(line), locale),
       ],

@@ -67,7 +67,8 @@ void main() {
     await pump(tester);
     expect(
       find.byTooltip(
-        'Waiting for a machine or for material: left out in a loader cell',
+        'Waiting for a machine or for material: left out of the station '
+        'time in the line',
       ),
       findsNWidgets(2),
     );

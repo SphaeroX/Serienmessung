@@ -39,7 +39,7 @@ ExportInput machine(
     createdAt: DateTime(2026),
     lastActiveAt: DateTime(2026),
     parallel: parallel,
-    waitForSlowest: waits,
+    coupled: waits,
   ),
   steps: const [],
   measurements: [
@@ -72,8 +72,8 @@ GroupReportInput report() => GroupReportInput(
   entries: [
     machine(1, 'Saw', 12),
     machine(2, 'Part 1', 30, waits: true),
-    machine(3, 'Part 2', 40, parallel: true),
-    machine(4, 'Part 3', 50, parallel: true),
+    machine(3, 'Part 2', 40, parallel: true, waits: true),
+    machine(4, 'Part 3', 50, parallel: true, waits: true),
   ],
   unit: TimeUnit.seconds,
   locale: 'en',

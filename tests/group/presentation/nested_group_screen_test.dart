@@ -215,7 +215,7 @@ void main() {
     await tester.tap(find.byKey(Key('groupStudyMenu_$c')));
     await tester.pumpAndSettle();
     expect(find.byKey(const Key('toggleParallel')), findsNothing);
-    expect(find.byKey(const Key('toggleCellLoader')), findsNothing);
+    expect(find.byKey(const Key('toggleCoupled')), findsNothing);
     expect(find.byKey(const Key('addBuffer')), findsOneWidget);
     await tester.tap(find.byKey(const Key('moveUp')));
     await settle(tester);

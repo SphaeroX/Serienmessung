@@ -41,7 +41,7 @@ class FlatLine {
 ///
 /// The studies are *effective*: an area is always a station boundary, so
 /// the first study of an area and the first study behind an area are
-/// neither parallel nor a loader, whatever is stored. The buffer and
+/// never parallel, whatever is stored. The buffer and
 /// conveyor stored before an area ([StudyGroup.hasLink]) go to the area's
 /// first study (replacing its own); when an area starts with an area that
 /// has a link too, the outer one wins. Before the very first study of the
@@ -56,9 +56,7 @@ FlatLine flattenGroup(int rootId, Map<int, List<GroupMember>> members) {
   StudyGroup? link;
 
   Study effective(Study study) {
-    var result = boundary
-        ? study.copyWith(parallel: false, cellLoader: false)
-        : study;
+    var result = boundary ? study.copyWith(parallel: false) : study;
     final l = link;
     if (l != null && entries.isNotEmpty) {
       result = result.copyWith(

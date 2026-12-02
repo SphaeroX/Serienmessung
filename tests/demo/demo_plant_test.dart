@@ -58,10 +58,8 @@ void main() {
                 : CycleTimeMethod.parse(e.study.cycleTimeMethod!),
           ),
           parallel: e.study.parallel,
-          waitForSlowest: e.study.waitForSlowest,
-          cellLoader: e.study.isCellLoader,
-          cellParts: e.study.cellParts,
-          cellMachines: e.study.cellMachines,
+          coupled: e.study.coupled,
+          count: e.study.count,
           buffer: e.study.hasBuffer
               ? LineBuffer(
                   capacity: e.study.bufferCapacity,

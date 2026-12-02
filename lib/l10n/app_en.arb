@@ -668,7 +668,9 @@
   "simHorizonTooLong": "At most {hours} hours can be simulated.",
   "@simHorizonTooLong": {
     "placeholders": {
-      "hours": {"type": "int"}
+      "hours": {
+        "type": "int"
+      }
     }
   },
   "beforeArea": "before area {name}",
@@ -736,7 +738,9 @@
   "setCycleTime": "Enter cycle time…",
   "setCycleTimeHint": "Replaces the times of this study. The previous times are kept as a revision.",
   "changeMode": "Change study type",
-  "@changeMode": {"description": "Menu entry and dialog title: turn a study or machine into another kind of study in place."},
+  "@changeMode": {
+    "description": "Menu entry and dialog title: turn a study or machine into another kind of study in place."
+  },
   "changeModeHint": "The study keeps its name and its place in the group.",
   "changeModeTimesWarning": "All times and archived revisions of this study will be deleted.",
   "changeModeConfirm": "Change type",
@@ -1062,40 +1066,39 @@
   "sourceCodeOnGitHub": "Source code on GitHub",
   "linkOpenFailed": "Could not open the link.",
   "privacyPolicy": "Privacy policy",
-  "loaderCell": "Loader cell",
-  "cellLoaderToggle": "Loader of the machine above",
-  "cellMachinesMenu": "Number of machines…",
-  "cellPartsMenu": "Parts per cycle…",
-  "cellMachinesTitle": "Equal machines in the cell",
-  "cellMachinesHint": "How many machines of this kind the loaders serve in turn. The times of this study count for each of them.",
-  "cellPartsTitle": "Parts per loader cycle",
-  "cellPartsHint": "How many parts the loader handles in one measured cycle.",
-  "cellCountLabel": "Number",
-  "cellCountInvalid": "Enter a whole number from 1",
-  "cellRoleLoaderParts": "Loader · {count, plural, =1{1 part} other{{count} parts}} per cycle",
-  "@cellRoleLoaderParts": {
+  "stationResources": "Station members",
+  "coupledToggle": "Handles every part",
+  "countMenu": "Count ×n…",
+  "countMachinesTitle": "Equal machines",
+  "countMachinesHint": "How many equal machines this study stands for. They share the parts; the times of this study count for each of them.",
+  "countPartsTitle": "Parts per cycle",
+  "countPartsHint": "How many parts this member handles in one measured cycle.",
+  "countLabel": "Number",
+  "countInvalid": "Enter a whole number from 1 to 99",
+  "memberEveryPart": "{count, plural, =1{Handles every part} other{Handles every part · {count} parts per cycle}}",
+  "@memberEveryPart": {
     "placeholders": {
       "count": {
         "type": "int"
       }
     }
   },
-  "cellRoleMachines": "Machine of the cell · ×{count}",
-  "@cellRoleMachines": {
+  "memberMachines": "×{count} machines",
+  "@memberMachines": {
     "placeholders": {
       "count": {
         "type": "int"
       }
     }
   },
-  "cellHint": "Machines served in turn by loaders. Measure every loader and the machine over the whole cycle, with waiting as steps of their own. In the step list, mark waiting for a machine or for material as waiting time; waiting for another loader on the rail stays unmarked.",
-  "cellNotMeasured": "The cell needs times for the machine and for at least one loader.",
-  "cellResource": "Resource",
-  "cellPerPart": "Per part",
-  "cellUtilization": "Utilization",
-  "cellWaiting": "Waiting per cycle",
-  "cellMachineCount": "{name} ×{count}",
-  "@cellMachineCount": {
+  "stationResourcesHint": "Some members of this station share the parts, others handle every part (e.g. loaders serving the machines). Measure every member over its whole cycle, with waiting as steps of their own, and mark waiting for a machine or for material as waiting time; waiting that belongs to the sequence (e.g. for another loader on the rail) stays unmarked.",
+  "stationResourcesNotMeasured": "The station needs times for a member sharing the parts and for at least one member handling every part.",
+  "resourceColumn": "Member",
+  "perPartColumn": "Per part",
+  "utilizationColumn": "Utilization",
+  "waitingPerCycleColumn": "Waiting per cycle",
+  "memberMachineCount": "{name} ×{count}",
+  "@memberMachineCount": {
     "placeholders": {
       "name": {
         "type": "String"
@@ -1105,8 +1108,8 @@
       }
     }
   },
-  "cellLoaderParts": "{name} ({count} parts per cycle)",
-  "@cellLoaderParts": {
+  "memberPartsPerCycle": "{name} ({count} parts per cycle)",
+  "@memberPartsPerCycle": {
     "placeholders": {
       "name": {
         "type": "String"
@@ -1116,22 +1119,22 @@
       }
     }
   },
-  "cellOptionsTitle": "Cycle time by number of machines",
-  "cellMachines": "Machines",
-  "cellCycleTime": "Cell cycle time",
-  "cellBest": "From {count} machines on, another machine brings nothing: {loader} sets the pace.",
-  "@cellBest": {
+  "machineOptionsTitle": "Cycle time by number of machines",
+  "machinesColumn": "Machines",
+  "stationCycleTime": "Station cycle time",
+  "machinesBest": "From {count} machines on, another machine brings nothing: {member} sets the pace.",
+  "@machinesBest": {
     "placeholders": {
       "count": {
         "type": "int"
       },
-      "loader": {
+      "member": {
         "type": "String"
       }
     }
   },
   "stepWaiting": "Waiting time",
-  "stepWaitingTooltip": "Waiting for a machine or for material: left out in a loader cell",
+  "stepWaitingTooltip": "Waiting for a machine or for material: left out of the station time in the line",
   "demoCellMachine": "Lathe",
   "demoCellLoader": "Loader {n}",
   "@demoCellLoader": {
@@ -1176,8 +1179,6 @@
       }
     }
   },
-  "waitForSlowest": "Wait for the slowest machine",
-  "stationWaitsForSlowest": "Station waits for its slowest machine",
   "lineWaitingMachines": "{count} machines in parallel, waiting for the slowest",
   "@lineWaitingMachines": {
     "placeholders": {

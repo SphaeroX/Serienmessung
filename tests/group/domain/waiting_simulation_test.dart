@@ -238,8 +238,8 @@ void main() {
     final line = LineAnalysis.of([
       m('Saw', 12),
       m('Part 1', 30, waits: true),
-      m('Part 2', 40, parallel: true),
-      m('Part 3', 50, parallel: true),
+      m('Part 2', 40, parallel: true, waits: true),
+      m('Part 3', 50, parallel: true, waits: true),
     ]);
 
     test('keeps the option, also without buffers', () {

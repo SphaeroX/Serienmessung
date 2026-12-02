@@ -490,14 +490,14 @@ void main() {
       await shot(tester, lang, '09_revisions');
     });
 
-    screenshotTest('$lang: loader cell', (tester) async {
+    screenshotTest('$lang: machines served by loaders', (tester) async {
       final de = lang == 'de';
       late int groupId;
       await tester.runAsync(() async {
         final groups = GroupRepository(db);
         final studies = StudyRepository(db);
         groupId = await groups.createGroup(
-          name: de ? 'Laderzelle Halle 2' : 'Loader cell hall 2',
+          name: de ? 'Drehen Halle 2' : 'Turning hall 2',
           now: DateTime(2026, 11, 1),
         );
         final machines = MachineService(db, now: () => DateTime(2026, 11, 9));
@@ -507,13 +507,20 @@ void main() {
           cycleMicros: seconds * _s,
         );
         await typed(de ? 'Säge' : 'Saw', 24);
-        await groups.setCellMachines(
+        await groups.setCount(
           await typed(de ? 'Bearbeitungszentrum' : 'Machining centre', 88),
           3,
         );
+        // The loaders work in the station of the machining centres and
+        // handle every part.
+        Future<void> loader(int id) async {
+          await groups.setParallel(id, true);
+          await groups.setCoupled(id, true);
+        }
+
         // Loader 1 as a time study: waiting for the machine is marked and
         // left out, waiting for loader 2 on the shared rail counts.
-        final loader = await studies.createStudy(
+        final loader1 = await studies.createStudy(
           name: de ? 'Lader 1' : 'Loader 1',
           mode: StudyMode.timeStudy,
           steps: de
@@ -537,7 +544,7 @@ void main() {
                 ],
           now: DateTime(2026, 11, 9),
         );
-        final steps = await studies.getSteps(loader);
+        final steps = await studies.getSteps(loader1);
         await studies.setStepWaiting(steps[2].id, true);
         final times = MeasurementRepository(
           db,
@@ -549,7 +556,7 @@ void main() {
           for (var i = 0; i < steps.length; i++) {
             final d = seconds[i] * _s;
             await times.insert(
-              loader,
+              loader1,
               MeasurementDraft(
                 cycle: c,
                 stepId: steps[i].id,
@@ -562,29 +569,25 @@ void main() {
             at += d;
           }
         }
-        await groups.moveToGroup(loader, groupId);
-        await groups.setCellLoader(loader, true);
-        await groups.setCellLoader(
-          await typed(de ? 'Lader 2' : 'Loader 2', 20),
-          true,
-        );
-        await groups.setCellLoader(
+        await groups.moveToGroup(loader1, groupId);
+        await loader(loader1);
+        await loader(await typed(de ? 'Lader 2' : 'Loader 2', 20));
+        await loader(
           await typed(de ? 'Lader 3 (Magazin)' : 'Loader 3 (magazine)', 15),
-          true,
         );
         await typed(de ? 'Verpackung' : 'Packing', 20);
       });
       await show(tester, lang, GroupScreen(groupId: groupId));
-      await shot(tester, lang, '12_cell_group');
+      await shot(tester, lang, '12_station_group');
 
       await show(tester, lang, LineScreen(groupId: groupId));
       await settle(tester);
       await tester.scrollUntilVisible(
-        find.byKey(const Key('cellBest_1')),
+        find.byKey(const Key('machinesBest_1')),
         300,
         scrollable: find.byType(Scrollable).first,
       );
-      await shot(tester, lang, '13_cell_line');
+      await shot(tester, lang, '13_station_line');
     });
 
     screenshotTest('$lang: plant with areas', (tester) async {

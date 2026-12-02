@@ -163,7 +163,7 @@ class _EditStudyScreenState extends ConsumerState<EditStudyScreen> {
     await _load(fields: false);
   }
 
-  /// Marks or unmarks [step] as waiting for supply (loader cells).
+  /// Marks or unmarks [step] as waiting for supply (left out of the line).
   Future<void> _toggleWaiting(StepDefinition step) async {
     await ref
         .read(studyRepositoryProvider)

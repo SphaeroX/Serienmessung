@@ -41,7 +41,10 @@ void main() {
           groupId: groupId,
           cycleMicros: seconds * 1000000,
         );
-    if (loader) await GroupRepository(db).setCellLoader(id, true);
+    if (loader) {
+      await GroupRepository(db).setParallel(id, true);
+      await GroupRepository(db).setCoupled(id, true);
+    }
     return id;
   }))!;
 
@@ -79,92 +82,102 @@ void main() {
   }
 
   group('group screen', () {
-    testWidgets('a member becomes a loader of the machine above', (
-      tester,
-    ) async {
+    testWidgets('a member of a station handles every part', (tester) async {
       await member(tester, 'Saw', 12);
       await member(tester, 'Machine', 88);
       final gantry = await member(tester, 'Gantry', 32);
       await pumpGroup(tester);
       expect(find.text('3. Gantry'), findsOneWidget);
 
-      await menu(tester, gantry, 'toggleCellLoader');
+      // Alone in its station a member has nothing to handle alone.
+      await openMenu(tester, gantry);
+      expect(find.byKey(const Key('toggleCoupled')), findsNothing);
+      await tester.tapAt(const Offset(5, 5));
+      await tester.pumpAndSettle();
+
+      await menu(tester, gantry, 'toggleParallel');
       await settleUntil(
         tester,
         () => find.text('2b. Gantry').evaluate().isNotEmpty,
       );
-      expect(find.text('2a. Machine'), findsOneWidget);
-      expect(find.text('2b. Gantry'), findsOneWidget);
-      expect(find.textContaining('Loader ·'), findsOneWidget);
-      expect(find.textContaining('Machine of the cell · ×1'), findsOneWidget);
-      expect((await stored(tester, gantry)).isCellLoader, isTrue);
-
-      await menu(tester, gantry, 'toggleCellLoader');
+      await menu(tester, gantry, 'toggleCoupled');
       await settleUntil(
         tester,
-        () => find.text('3. Gantry').evaluate().isNotEmpty,
+        () => find.textContaining('Handles every part').evaluate().isNotEmpty,
       );
-      expect((await stored(tester, gantry)).isCellLoader, isFalse);
-      expect(find.textContaining('Machine of the cell'), findsNothing);
+      expect(find.text('2a. Machine'), findsOneWidget);
+      // One part per cycle is the rule and is not repeated.
+      expect(find.textContaining('Handles every part'), findsOneWidget);
+      expect(find.textContaining('per cycle'), findsNothing);
+      expect((await stored(tester, gantry)).coupled, isTrue);
+
+      await menu(tester, gantry, 'toggleCoupled');
+      await settleUntil(
+        tester,
+        () => find.textContaining('Handles every part').evaluate().isEmpty,
+      );
+      expect((await stored(tester, gantry)).coupled, isFalse);
     });
 
-    testWidgets('number of machines and parts per cycle are entered', (
+    testWidgets('the count is equal machines or parts per cycle', (
       tester,
     ) async {
-      final saw = await member(tester, 'Saw', 12);
       final machine = await member(tester, 'Machine', 88);
       final gantry = await member(tester, 'Gantry', 32, loader: true);
       await pumpGroup(tester);
 
-      // Only members of a cell have the counts in their menu.
-      await openMenu(tester, saw);
-      expect(find.byKey(const Key('setCellMachines')), findsNothing);
-      expect(find.byKey(const Key('setCellParts')), findsNothing);
-      await tester.tapAt(const Offset(5, 5));
-      await tester.pumpAndSettle();
-      await openMenu(tester, gantry);
-      expect(find.byKey(const Key('setCellMachines')), findsNothing);
-      await tester.tapAt(const Offset(5, 5));
-      await tester.pumpAndSettle();
-
-      await menu(tester, machine, 'setCellMachines');
-      expect(find.text('Equal machines in the cell'), findsOneWidget);
-      await tester.enterText(find.byKey(const Key('cellCountField')), '3');
-      await tester.tap(find.byKey(const Key('saveCellCount')));
+      await menu(tester, machine, 'setCount');
+      expect(find.text('Equal machines'), findsOneWidget);
+      await tester.enterText(find.byKey(const Key('countField')), '3');
+      await tester.tap(find.byKey(const Key('saveCount')));
       await settleUntil(
         tester,
-        () => find.textContaining('×3').evaluate().isNotEmpty,
+        () => find.textContaining('×3 machines').evaluate().isNotEmpty,
       );
-      expect(find.textContaining('Machine of the cell · ×3'), findsOneWidget);
-      expect((await stored(tester, machine)).cellMachines, 3);
+      expect((await stored(tester, machine)).count, 3);
 
-      await menu(tester, gantry, 'setCellParts');
-      expect(find.text('Parts per loader cycle'), findsOneWidget);
-      await tester.enterText(find.byKey(const Key('cellCountField')), '2');
-      await tester.tap(find.byKey(const Key('saveCellCount')));
+      await menu(tester, gantry, 'setCount');
+      expect(find.text('Parts per cycle'), findsOneWidget);
+      await tester.enterText(find.byKey(const Key('countField')), '2');
+      await tester.tap(find.byKey(const Key('saveCount')));
       await settleUntil(
         tester,
         () => find.textContaining('2 parts per cycle').evaluate().isNotEmpty,
       );
-      expect(find.textContaining('Loader · 2 parts per cycle'), findsOneWidget);
-      expect((await stored(tester, gantry)).cellParts, 2);
+      expect(
+        find.textContaining('Handles every part · 2 parts per cycle'),
+        findsOneWidget,
+      );
+      expect((await stored(tester, gantry)).count, 2);
     });
 
-    testWidgets('a count below one is rejected', (tester) async {
-      final machine = await member(tester, 'Machine', 88);
-      await member(tester, 'Gantry', 32, loader: true);
+    testWidgets('a single machine can stand for several', (tester) async {
+      final mill = await member(tester, 'Mill', 60);
       await pumpGroup(tester);
-      await menu(tester, machine, 'setCellMachines');
-      for (final bad in ['0', '', '2,5', 'x']) {
-        await tester.enterText(find.byKey(const Key('cellCountField')), bad);
-        await tester.tap(find.byKey(const Key('saveCellCount')));
-        await tester.pumpAndSettle();
-        expect(find.text('Enter a whole number from 1'), findsOneWidget);
-      }
-      expect((await stored(tester, machine)).cellMachines, 1);
+      await menu(tester, mill, 'setCount');
+      await tester.enterText(find.byKey(const Key('countField')), '2');
+      await tester.tap(find.byKey(const Key('saveCount')));
+      await settleUntil(
+        tester,
+        () => find.textContaining('×2 machines').evaluate().isNotEmpty,
+      );
+      expect((await stored(tester, mill)).count, 2);
     });
 
-    testWidgets('"parallel" turns a loader into a parallel machine', (
+    testWidgets('a count outside 1 to 99 is rejected', (tester) async {
+      final machine = await member(tester, 'Machine', 88);
+      await pumpGroup(tester);
+      await menu(tester, machine, 'setCount');
+      for (final bad in ['0', '', '2,5', 'x', '100']) {
+        await tester.enterText(find.byKey(const Key('countField')), bad);
+        await tester.tap(find.byKey(const Key('saveCount')));
+        await tester.pumpAndSettle();
+        expect(find.text('Enter a whole number from 1 to 99'), findsOneWidget);
+      }
+      expect((await stored(tester, machine)).count, 1);
+    });
+
+    testWidgets('switching "parallel" off ends handling every part', (
       tester,
     ) async {
       await member(tester, 'Machine', 88);
@@ -173,10 +186,10 @@ void main() {
       await menu(tester, gantry, 'toggleParallel');
       await settleUntil(
         tester,
-        () => find.textContaining('Loader ·').evaluate().isEmpty,
+        () => find.textContaining('Handles every part').evaluate().isEmpty,
       );
       final study = await stored(tester, gantry);
-      expect((study.parallel, study.isCellLoader), (true, false));
+      expect((study.parallel, study.coupled), (false, false));
     });
   });
 
@@ -190,16 +203,14 @@ void main() {
       );
     }
 
-    testWidgets('shows the cell with resources, bottleneck and the machine '
-        'table', (tester) async {
+    testWidgets('shows the mixed station with its members, bottleneck and '
+        'the machine table', (tester) async {
       await member(tester, 'Saw', 12);
       final machine = await member(tester, 'Machine', 88);
       await member(tester, 'Loader 1', 32, loader: true);
       await member(tester, 'Loader 2', 20, loader: true);
       await member(tester, 'Loader 3', 15, loader: true);
-      await tester.runAsync(
-        () => GroupRepository(db).setCellMachines(machine, 3),
-      );
+      await tester.runAsync(() => GroupRepository(db).setCount(machine, 3));
       await pumpLine(tester);
       String text(String key) =>
           tester.widget<Text>(find.byKey(Key(key))).data!;
@@ -207,58 +218,58 @@ void main() {
       expect(text('lineBottleneck'), 'Machine');
 
       await tester.scrollUntilVisible(
-        find.byKey(const Key('cellBest_1')),
+        find.byKey(const Key('machinesBest_1')),
         200,
         scrollable: find.byType(Scrollable).first,
       );
-      expect(find.byKey(const Key('lineCell_1')), findsOneWidget);
+      expect(find.byKey(const Key('stationResources_1')), findsOneWidget);
       expect(find.text('2. Machine'), findsOneWidget);
-      expect(text('cellResource_1_0'), 'Machine ×3');
-      expect(text('cellPerPart_1_0'), '29.33 s');
-      expect(text('cellUtilization_1_0'), '91.7 %');
-      expect(text('cellWaiting_1_0'), '8.00 s');
-      expect(text('cellResource_1_1'), 'Loader 1');
-      expect(text('cellUtilization_1_1'), '100.0 %');
-      expect(text('cellWaiting_1_1'), '0.00 s');
-      expect(text('cellUtilization_1_2'), '62.5 %');
-      expect(text('cellWaiting_1_2'), '12.00 s');
-      expect(text('cellOption_1_1'), '88.00 s');
-      expect(text('cellOption_1_2'), '44.00 s');
-      expect(text('cellOption_1_3'), '32.00 s');
-      expect(text('cellOption_1_6'), '32.00 s');
-      expect(text('cellOptionBottleneck_1_2'), 'Machines');
-      expect(text('cellOptionBottleneck_1_3'), 'Loader 1');
+      expect(text('resource_1_0'), 'Machine ×3');
+      expect(text('resourcePerPart_1_0'), '29.33 s');
+      expect(text('resourceUtilization_1_0'), '91.7 %');
+      expect(text('resourceWaiting_1_0'), '8.00 s');
+      expect(text('resource_1_1'), 'Loader 1');
+      expect(text('resourceUtilization_1_1'), '100.0 %');
+      expect(text('resourceWaiting_1_1'), '0.00 s');
+      expect(text('resourceUtilization_1_2'), '62.5 %');
+      expect(text('resourceWaiting_1_2'), '12.00 s');
+      expect(text('machineOption_1_1'), '88.00 s');
+      expect(text('machineOption_1_2'), '44.00 s');
+      expect(text('machineOption_1_3'), '32.00 s');
+      expect(text('machineOption_1_6'), '32.00 s');
+      expect(text('machineOptionBottleneck_1_2'), 'Machines');
+      expect(text('machineOptionBottleneck_1_3'), 'Loader 1');
       expect(
-        text('cellBest_1'),
+        text('machinesBest_1'),
         'From 3 machines on, another machine brings nothing: '
         'Loader 1 sets the pace.',
       );
-      expect(find.textContaining('Measure every loader'), findsOneWidget);
+      expect(find.textContaining('Measure every member'), findsOneWidget);
     });
 
-    testWidgets('a loader with several parts per cycle is named so', (
+    testWidgets('a member with several parts per cycle is named so', (
       tester,
     ) async {
       await member(tester, 'Machine', 30);
       final l2 = await member(tester, 'L2', 62, loader: true);
-      await tester.runAsync(() => GroupRepository(db).setCellParts(l2, 2));
+      await tester.runAsync(() => GroupRepository(db).setCount(l2, 2));
       await pumpLine(tester);
       await tester.scrollUntilVisible(
-        find.byKey(const Key('cellResource_0_1')),
+        find.byKey(const Key('resource_0_1')),
         200,
         scrollable: find.byType(Scrollable).first,
       );
       expect(
-        tester.widget<Text>(find.byKey(const Key('cellResource_0_1'))).data,
+        tester.widget<Text>(find.byKey(const Key('resource_0_1'))).data,
         'L2 (2 parts per cycle)',
       );
       expect(
-        tester.widget<Text>(find.byKey(const Key('cellPerPart_0_1'))).data,
+        tester.widget<Text>(find.byKey(const Key('resourcePerPart_0_1'))).data,
         '31.00 s',
       );
     });
 
-    testWidgets('a cell without loader times says what is missing', (
+    testWidgets('a mixed station without times says what is missing', (
       tester,
     ) async {
       await member(tester, 'Machine', 88);
@@ -270,24 +281,25 @@ void main() {
           now: DateTime(2026),
         );
         await GroupRepository(db).moveToGroup(id, groupId);
-        await GroupRepository(db).setCellLoader(id, true);
+        await GroupRepository(db).setParallel(id, true);
+        await GroupRepository(db).setCoupled(id, true);
         return id;
       });
       expect(loader, isNotNull);
       await pumpLine(tester);
       await tester.scrollUntilVisible(
-        find.byKey(const Key('lineCell_0')),
+        find.byKey(const Key('stationResources_0')),
         200,
         scrollable: find.byType(Scrollable).first,
       );
       expect(
         find.text(
-          'The cell needs times for the machine and for at least one '
-          'loader.',
+          'The station needs times for a member sharing the parts and for '
+          'at least one member handling every part.',
         ),
         findsOneWidget,
       );
-      expect(find.byKey(const Key('cellBest_0')), findsNothing);
+      expect(find.byKey(const Key('machinesBest_0')), findsNothing);
     });
   });
 }

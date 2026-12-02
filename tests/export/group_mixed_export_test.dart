@@ -23,7 +23,7 @@ void main() {
 
   setUp(() async {
     db = await openTestDatabase();
-    dir = await Directory.systemTemp.createTemp('cyclescope_cell_export');
+    dir = await Directory.systemTemp.createTemp('cyclescope_mixed_export');
     sharer = FakeFileSharer();
     final groups = GroupRepository(db);
     groupId = await groups.createGroup(name: 'Cell', now: DateTime(2026));
@@ -33,9 +33,14 @@ void main() {
       groupId: groupId,
       cycleMicros: seconds * 1000000,
     );
-    await groups.setCellMachines(await member('Machine', 88), 3);
-    await groups.setCellLoader(await member('Loader 1', 32), true);
-    await groups.setCellLoader(await member('Loader 2', 20), true);
+    await groups.setCount(await member('Machine', 88), 3);
+    for (final loader in [
+      await member('Loader 1', 32),
+      await member('Loader 2', 20),
+    ]) {
+      await groups.setParallel(loader, true);
+      await groups.setCoupled(loader, true);
+    }
   });
 
   tearDown(() async {
@@ -43,7 +48,7 @@ void main() {
     await dir.delete(recursive: true);
   });
 
-  testWidgets('the Excel report of the app describes the loader cell', (
+  testWidgets('the Excel report of the app describes the mixed station', (
     tester,
   ) async {
     usePhoneSize(tester);
@@ -73,7 +78,7 @@ void main() {
         [for (final c in r) c?.value?.toString() ?? ''],
     ];
     bool has(String first) => line.any((r) => r.isNotEmpty && r[0] == first);
-    expect(has('Loader cell: 1. Machine'), isTrue);
+    expect(has('Station members: 1. Machine'), isTrue);
     expect(has('Machine ×3'), isTrue);
     expect(has('Loader 1'), isTrue);
     expect(

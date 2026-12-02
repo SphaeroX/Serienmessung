@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 
 import '../../core/time_format.dart';
 import '../../l10n/app_localizations.dart';
+import '../../study/domain/study.dart';
 
 /// Entered data of a machine with a fixed cycle time.
 typedef MachineFields = ({String name, int cycleMicros, bool parallel});
@@ -343,9 +344,9 @@ Future<ConveyorFields?> showConveyorDialog(
   );
 }
 
-/// Asks for a whole number from 1 (machines of a loader cell, parts per
-/// loader cycle). Null if cancelled.
-Future<int?> showCellCountDialog(
+/// Asks for a whole number from 1 (equal machines of a member, parts per
+/// cycle). Null if cancelled.
+Future<int?> showCountDialog(
   BuildContext context, {
   required String title,
   required String hint,
@@ -356,7 +357,7 @@ Future<int?> showCellCountDialog(
   final formKey = GlobalKey<FormState>();
   int? parse(String? v) {
     final n = int.tryParse((v ?? '').trim());
-    return n == null || n < 1 ? null : n;
+    return n == null || n < 1 || n > Study.maxCount ? null : n;
   }
 
   return showDialog<int>(
@@ -372,12 +373,12 @@ Future<int?> showCellCountDialog(
             children: [
               Text(hint, style: Theme.of(ctx).textTheme.bodySmall),
               TextFormField(
-                key: const Key('cellCountField'),
+                key: const Key('countField'),
                 controller: count,
                 autofocus: true,
                 keyboardType: TextInputType.number,
-                decoration: InputDecoration(labelText: l.cellCountLabel),
-                validator: (v) => parse(v) == null ? l.cellCountInvalid : null,
+                decoration: InputDecoration(labelText: l.countLabel),
+                validator: (v) => parse(v) == null ? l.countInvalid : null,
               ),
             ],
           ),
@@ -386,7 +387,7 @@ Future<int?> showCellCountDialog(
       actions: [
         TextButton(onPressed: () => Navigator.pop(ctx), child: Text(l.cancel)),
         FilledButton(
-          key: const Key('saveCellCount'),
+          key: const Key('saveCount'),
           onPressed: () {
             if (!formKey.currentState!.validate()) return;
             Navigator.pop(ctx, parse(count.text));

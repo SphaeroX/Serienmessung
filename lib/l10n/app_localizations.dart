@@ -2906,149 +2906,143 @@ abstract class AppLocalizations {
   /// **'Privacy policy'**
   String get privacyPolicy;
 
-  /// No description provided for @loaderCell.
+  /// No description provided for @stationResources.
   ///
   /// In en, this message translates to:
-  /// **'Loader cell'**
-  String get loaderCell;
+  /// **'Station members'**
+  String get stationResources;
 
-  /// No description provided for @cellLoaderToggle.
+  /// No description provided for @coupledToggle.
   ///
   /// In en, this message translates to:
-  /// **'Loader of the machine above'**
-  String get cellLoaderToggle;
+  /// **'Handles every part'**
+  String get coupledToggle;
 
-  /// No description provided for @cellMachinesMenu.
+  /// No description provided for @countMenu.
   ///
   /// In en, this message translates to:
-  /// **'Number of machines…'**
-  String get cellMachinesMenu;
+  /// **'Count ×n…'**
+  String get countMenu;
 
-  /// No description provided for @cellPartsMenu.
+  /// No description provided for @countMachinesTitle.
   ///
   /// In en, this message translates to:
-  /// **'Parts per cycle…'**
-  String get cellPartsMenu;
+  /// **'Equal machines'**
+  String get countMachinesTitle;
 
-  /// No description provided for @cellMachinesTitle.
+  /// No description provided for @countMachinesHint.
   ///
   /// In en, this message translates to:
-  /// **'Equal machines in the cell'**
-  String get cellMachinesTitle;
+  /// **'How many equal machines this study stands for. They share the parts; the times of this study count for each of them.'**
+  String get countMachinesHint;
 
-  /// No description provided for @cellMachinesHint.
+  /// No description provided for @countPartsTitle.
   ///
   /// In en, this message translates to:
-  /// **'How many machines of this kind the loaders serve in turn. The times of this study count for each of them.'**
-  String get cellMachinesHint;
+  /// **'Parts per cycle'**
+  String get countPartsTitle;
 
-  /// No description provided for @cellPartsTitle.
+  /// No description provided for @countPartsHint.
   ///
   /// In en, this message translates to:
-  /// **'Parts per loader cycle'**
-  String get cellPartsTitle;
+  /// **'How many parts this member handles in one measured cycle.'**
+  String get countPartsHint;
 
-  /// No description provided for @cellPartsHint.
-  ///
-  /// In en, this message translates to:
-  /// **'How many parts the loader handles in one measured cycle.'**
-  String get cellPartsHint;
-
-  /// No description provided for @cellCountLabel.
+  /// No description provided for @countLabel.
   ///
   /// In en, this message translates to:
   /// **'Number'**
-  String get cellCountLabel;
+  String get countLabel;
 
-  /// No description provided for @cellCountInvalid.
+  /// No description provided for @countInvalid.
   ///
   /// In en, this message translates to:
-  /// **'Enter a whole number from 1'**
-  String get cellCountInvalid;
+  /// **'Enter a whole number from 1 to 99'**
+  String get countInvalid;
 
-  /// No description provided for @cellRoleLoaderParts.
+  /// No description provided for @memberEveryPart.
   ///
   /// In en, this message translates to:
-  /// **'Loader · {count, plural, =1{1 part} other{{count} parts}} per cycle'**
-  String cellRoleLoaderParts(int count);
+  /// **'{count, plural, =1{Handles every part} other{Handles every part · {count} parts per cycle}}'**
+  String memberEveryPart(int count);
 
-  /// No description provided for @cellRoleMachines.
+  /// No description provided for @memberMachines.
   ///
   /// In en, this message translates to:
-  /// **'Machine of the cell · ×{count}'**
-  String cellRoleMachines(int count);
+  /// **'×{count} machines'**
+  String memberMachines(int count);
 
-  /// No description provided for @cellHint.
+  /// No description provided for @stationResourcesHint.
   ///
   /// In en, this message translates to:
-  /// **'Machines served in turn by loaders. Measure every loader and the machine over the whole cycle, with waiting as steps of their own. In the step list, mark waiting for a machine or for material as waiting time; waiting for another loader on the rail stays unmarked.'**
-  String get cellHint;
+  /// **'Some members of this station share the parts, others handle every part (e.g. loaders serving the machines). Measure every member over its whole cycle, with waiting as steps of their own, and mark waiting for a machine or for material as waiting time; waiting that belongs to the sequence (e.g. for another loader on the rail) stays unmarked.'**
+  String get stationResourcesHint;
 
-  /// No description provided for @cellNotMeasured.
+  /// No description provided for @stationResourcesNotMeasured.
   ///
   /// In en, this message translates to:
-  /// **'The cell needs times for the machine and for at least one loader.'**
-  String get cellNotMeasured;
+  /// **'The station needs times for a member sharing the parts and for at least one member handling every part.'**
+  String get stationResourcesNotMeasured;
 
-  /// No description provided for @cellResource.
+  /// No description provided for @resourceColumn.
   ///
   /// In en, this message translates to:
-  /// **'Resource'**
-  String get cellResource;
+  /// **'Member'**
+  String get resourceColumn;
 
-  /// No description provided for @cellPerPart.
+  /// No description provided for @perPartColumn.
   ///
   /// In en, this message translates to:
   /// **'Per part'**
-  String get cellPerPart;
+  String get perPartColumn;
 
-  /// No description provided for @cellUtilization.
+  /// No description provided for @utilizationColumn.
   ///
   /// In en, this message translates to:
   /// **'Utilization'**
-  String get cellUtilization;
+  String get utilizationColumn;
 
-  /// No description provided for @cellWaiting.
+  /// No description provided for @waitingPerCycleColumn.
   ///
   /// In en, this message translates to:
   /// **'Waiting per cycle'**
-  String get cellWaiting;
+  String get waitingPerCycleColumn;
 
-  /// No description provided for @cellMachineCount.
+  /// No description provided for @memberMachineCount.
   ///
   /// In en, this message translates to:
   /// **'{name} ×{count}'**
-  String cellMachineCount(String name, int count);
+  String memberMachineCount(String name, int count);
 
-  /// No description provided for @cellLoaderParts.
+  /// No description provided for @memberPartsPerCycle.
   ///
   /// In en, this message translates to:
   /// **'{name} ({count} parts per cycle)'**
-  String cellLoaderParts(String name, int count);
+  String memberPartsPerCycle(String name, int count);
 
-  /// No description provided for @cellOptionsTitle.
+  /// No description provided for @machineOptionsTitle.
   ///
   /// In en, this message translates to:
   /// **'Cycle time by number of machines'**
-  String get cellOptionsTitle;
+  String get machineOptionsTitle;
 
-  /// No description provided for @cellMachines.
+  /// No description provided for @machinesColumn.
   ///
   /// In en, this message translates to:
   /// **'Machines'**
-  String get cellMachines;
+  String get machinesColumn;
 
-  /// No description provided for @cellCycleTime.
+  /// No description provided for @stationCycleTime.
   ///
   /// In en, this message translates to:
-  /// **'Cell cycle time'**
-  String get cellCycleTime;
+  /// **'Station cycle time'**
+  String get stationCycleTime;
 
-  /// No description provided for @cellBest.
+  /// No description provided for @machinesBest.
   ///
   /// In en, this message translates to:
-  /// **'From {count} machines on, another machine brings nothing: {loader} sets the pace.'**
-  String cellBest(int count, String loader);
+  /// **'From {count} machines on, another machine brings nothing: {member} sets the pace.'**
+  String machinesBest(int count, String member);
 
   /// No description provided for @stepWaiting.
   ///
@@ -3059,7 +3053,7 @@ abstract class AppLocalizations {
   /// No description provided for @stepWaitingTooltip.
   ///
   /// In en, this message translates to:
-  /// **'Waiting for a machine or for material: left out in a loader cell'**
+  /// **'Waiting for a machine or for material: left out of the station time in the line'**
   String get stepWaitingTooltip;
 
   /// No description provided for @demoCellMachine.
@@ -3181,18 +3175,6 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Delete the group \"{name}\" and its {count, plural, =1{study} other{{count} studies}} including all measurements? This cannot be undone.'**
   String deleteGroupWithStudiesConfirm(String name, int count);
-
-  /// No description provided for @waitForSlowest.
-  ///
-  /// In en, this message translates to:
-  /// **'Wait for the slowest machine'**
-  String get waitForSlowest;
-
-  /// No description provided for @stationWaitsForSlowest.
-  ///
-  /// In en, this message translates to:
-  /// **'Station waits for its slowest machine'**
-  String get stationWaitsForSlowest;
 
   /// No description provided for @lineWaitingMachines.
   ///

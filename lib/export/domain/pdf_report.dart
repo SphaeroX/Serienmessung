@@ -655,9 +655,9 @@ List<pw.Widget> _lineSection(
         ],
       ),
     ],
-    if (ll.cells != null)
-      for (final st in line.stations.where((st) => st.isCell))
-        ..._cellWidgets(g, ll, st),
+    if (ll.mixed != null)
+      for (final st in line.stations.where((st) => st.isMixed))
+        ..._mixedWidgets(g, ll, st),
     if (ll.specials != null &&
         line.stations.any(
           (st) => st.machines.any((m) => m.specialCycles.isNotEmpty),
@@ -675,30 +675,32 @@ List<pw.Widget> _lineSection(
         [
           for (final st in line.stations)
             for (final m in st.machines)
-              for (final c in m.specialCycles)
-                [
-                  m.name,
-                  c.name,
-                  specialRule(ll.specials!, c),
-                  _fmt(g, c.durationMicros),
-                  m.baseCycleTime == null ? '' : _fmt(g, m.baseCycleTime!),
-                  m.cycleTime == null ? '' : _fmt(g, m.cycleTime!),
-                ],
+              // Equal machines of a member counted ×n share its rules.
+              if (m.copy == 1)
+                for (final c in m.specialCycles)
+                  [
+                    m.name,
+                    c.name,
+                    specialRule(ll.specials!, c),
+                    _fmt(g, c.durationMicros),
+                    m.baseCycleTime == null ? '' : _fmt(g, m.baseCycleTime!),
+                    m.cycleTime == null ? '' : _fmt(g, m.cycleTime!),
+                  ],
         ],
       ),
     ],
   ];
 }
 
-/// Section of one loader cell: its resources and, for equal machines, the
-/// cell cycle time by number of machines.
-List<pw.Widget> _cellWidgets(
+/// Section of one mixed station: its members and, for equal machines, the
+/// station cycle time by number of machines.
+List<pw.Widget> _mixedWidgets(
   GroupReportInput g,
   LineReportLabels ll,
   LineStation st,
 ) {
-  final cl = ll.cells!;
-  final cell = st.cell!;
+  final cl = ll.mixed!;
+  final cell = st.resources!;
   final options = cell.options();
   String opt(double? v) => v == null ? '' : _fmt(g, v);
   return [
@@ -736,13 +738,13 @@ List<pw.Widget> _cellWidgets(
             [
               '${o.machines}',
               _fmt(g, o.cycleTime),
-              o.machinesAreBottleneck ? cl.machines : cell.slowestLoader!.name,
+              o.sharedAreBottleneck ? cl.machines : cell.slowestCoupled!.name,
             ],
         ],
       ),
       pw.SizedBox(height: 2),
       pw.Text(
-        _latin1(cl.best(cell.bestMachineCount!, cell.slowestLoader!.name)),
+        _latin1(cl.best(cell.bestSharedCount!, cell.slowestCoupled!.name)),
         style: _small,
       ),
     ],

@@ -131,19 +131,13 @@ class StudyRepository {
     return rows.isEmpty ? null : rows.first['group_id'] as int?;
   }
 
-  /// Station option "wait for the slowest machine", stored on the first
-  /// member of a station with several machines.
-  static const waitColumn = 'wait_for_slowest';
-
   /// Call after the stations of group [groupId] changed (a member left,
-  /// moved or switched between parallel and serial): drops the option
-  /// [waitColumn] wherever it has no meaning – on machines that are not
-  /// the first of their station, on stations with a single machine and on
-  /// loader cells (a station with a loader). So a station never starts
-  /// waiting again because of a forgotten flag.
+  /// moved or switched between parallel and serial): nobody is parallel to
+  /// an area, and a member alone in its station handles no part on its own
+  /// (`coupled` is dropped). So a station never starts coupling again
+  /// because of a forgotten flag.
   static Future<void> tidyStations(DatabaseExecutor db, int groupId) async {
-    final members = await memberRows(db, groupId);
-    final flags = memberStationFlags(members);
+    final members = List.of(await memberRows(db, groupId));
     for (var i = 0; i < members.length; i++) {
       // An area is a station boundary: nobody is parallel to it.
       if (members[i]['area'] == 0 &&
@@ -152,25 +146,23 @@ class StudyRepository {
           members[i - 1]['area'] == 1) {
         await db.update(
           'study',
-          {'parallel': 0, 'cell_loader': 0},
+          {'parallel': 0},
           where: 'id = ?',
           whereArgs: [members[i]['id']],
         );
+        members[i] = {...members[i], 'parallel': 0};
       }
     }
-    for (final station in stationGroups(flags)) {
-      if (members[station.first]['area'] == 1) continue;
-      final isCell = station.skip(1).any((k) => members[k]['cell_loader'] == 1);
-      for (final k in station) {
-        final keep = k == station.first && station.length > 1 && !isCell;
-        if (!keep && members[k][waitColumn] == 1) {
-          await db.update(
-            'study',
-            {waitColumn: 0},
-            where: 'id = ?',
-            whereArgs: [members[k]['id']],
-          );
-        }
+    for (final station in stationGroups(memberStationFlags(members))) {
+      if (station.length > 1) continue;
+      final m = members[station.single];
+      if (m['area'] == 0 && m['coupled'] == 1) {
+        await db.update(
+          'study',
+          {'coupled': 0},
+          where: 'id = ?',
+          whereArgs: [m['id']],
+        );
       }
     }
   }
@@ -178,18 +170,13 @@ class StudyRepository {
   /// The members of group [groupId] in group order: its studies and its
   /// areas (groups inside it), which share one position space. Each row
   /// has `area` (1 for an area), `id`, `pos` and the station columns of a
-  /// study (`parallel`, `cell_loader`, [waitColumn] and
+  /// study (`parallel`, `coupled` and
   /// [stationLinkColumns]; 0 for an area).
   static Future<List<Map<String, Object?>>> memberRows(
     DatabaseExecutor db,
     int groupId,
   ) {
-    const columns = [
-      'parallel',
-      'cell_loader',
-      waitColumn,
-      ...stationLinkColumns,
-    ];
+    const columns = ['parallel', 'coupled', ...stationLinkColumns];
     return db.rawQuery(
       'SELECT 0 AS area, id, group_position AS pos, ${columns.join(', ')} '
       'FROM study WHERE group_id = ? '
@@ -222,9 +209,8 @@ class StudyRepository {
   /// Call before study [studyId] leaves its group (removed, moved to
   /// another group or deleted): if it is the first machine of a station
   /// with parallel machines, the next machine becomes the first one and
-  /// takes over the buffer and the conveyor before the station and the
-  /// station option [waitColumn]. Otherwise that machine would silently
-  /// work in parallel with the station before.
+  /// takes over the buffer and the conveyor before the station. Otherwise
+  /// that machine would silently work in parallel with the station before.
   ///
   /// Returns the group the study is in (null without one); call
   /// [tidyStations] for it once the study has left.
@@ -240,8 +226,6 @@ class StudyRepository {
       'study',
       {
         'parallel': 0,
-        'cell_loader': 0,
-        waitColumn: members[i][waitColumn],
         // Nothing stands before the first member of a group.
         if (i > 0)
           for (final c in stationLinkColumns) c: members[i][c],
@@ -270,7 +254,8 @@ class StudyRepository {
     whereArgs: [stepId],
   );
 
-  /// Marks a step as waiting for supply (left out of a loader cell).
+  /// Marks a step as waiting for supply (left out of the station time in
+  /// the line).
   Future<void> setStepWaiting(int stepId, bool waiting) => _db.db.update(
     'step_definition',
     {'waiting': waiting ? 1 : 0},
@@ -468,10 +453,8 @@ class StudyRepository {
       ..['last_active_at'] = now.millisecondsSinceEpoch
       ..['group_id'] = groupId
       ..['parallel'] = 0
-      ..['cell_loader'] = 0
-      ..['cell_parts'] = 1
-      ..['cell_machines'] = 1
-      ..[waitColumn] = 0
+      ..['coupled'] = 0
+      ..['member_count'] = 1
       ..['buffer_capacity'] = 0
       ..['buffer_store_us'] = 0
       ..['buffer_retrieve_us'] = 0
@@ -649,15 +632,13 @@ class StudyRepository {
     groupPosition: r['group_position'] as int? ?? 0,
     revision: r['revision'] as int? ?? 1,
     parallel: (r['parallel'] as int? ?? 0) == 1,
-    waitForSlowest: (r[waitColumn] as int? ?? 0) == 1,
+    coupled: (r['coupled'] as int? ?? 0) == 1,
+    count: r['member_count'] as int? ?? 1,
     bufferCapacity: r['buffer_capacity'] as int? ?? 0,
     bufferStoreMicros: r['buffer_store_us'] as int? ?? 0,
     bufferRetrieveMicros: r['buffer_retrieve_us'] as int? ?? 0,
     conveyorCapacity: r['conveyor_capacity'] as int? ?? 0,
     conveyorTransportMicros: r['conveyor_transport_us'] as int? ?? 0,
-    cellLoader: (r['cell_loader'] as int? ?? 0) == 1,
-    cellParts: r['cell_parts'] as int? ?? 1,
-    cellMachines: r['cell_machines'] as int? ?? 1,
   );
 
   static StepDefinition stepFromRow(Map<String, Object?> r) => StepDefinition(

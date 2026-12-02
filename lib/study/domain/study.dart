@@ -34,15 +34,13 @@ class Study {
     this.groupPosition = 0,
     this.revision = 1,
     this.parallel = false,
-    this.waitForSlowest = false,
+    this.coupled = false,
+    this.count = 1,
     this.bufferCapacity = 0,
     this.bufferStoreMicros = 0,
     this.bufferRetrieveMicros = 0,
     this.conveyorCapacity = 0,
     this.conveyorTransportMicros = 0,
-    this.cellLoader = false,
-    this.cellParts = 1,
-    this.cellMachines = 1,
   });
 
   final int id;
@@ -79,11 +77,20 @@ class Study {
   /// the line, e.g. one of several identical machines).
   final bool parallel;
 
-  /// The station this study is the first machine of waits for its slowest
-  /// machine: its parallel machines each make a part of one unit (e.g.
-  /// parts that are joined afterwards) instead of sharing the work. Only
-  /// set on the first machine of a station with several machines.
-  final bool waitForSlowest;
+  /// Handles every part of its station instead of sharing the parts with
+  /// the other members (a loader, a handling robot, or a machine making one
+  /// part of a unit that is joined afterwards). Only kept for a member of a
+  /// station with several members.
+  final bool coupled;
+
+  /// Equal machines this member stands for, or – for a [coupled] member –
+  /// parts it handles per own cycle (at least 1). Either way its time per
+  /// part is its cycle time divided by [count]. At most [maxCount].
+  final int count;
+
+  /// Largest [count]: every counted machine becomes a machine of the line,
+  /// so a typo must not make thousands of them.
+  static const maxCount = 99;
 
   /// Places of the buffer before this station of the group (0 = none). The
   /// buffer stores parts only when this station is busy (jam), its own time
@@ -101,26 +108,12 @@ class Study {
 
   bool get hasConveyor => conveyorCapacity > 0;
 
-  /// Loader of a loader cell: serves the machine(s) of its station (the
-  /// members before it) instead of being a machine of its own. Only
-  /// meaningful together with [parallel], see [isCellLoader].
-  final bool cellLoader;
-
-  /// Loader of the cell formed by its station.
-  bool get isCellLoader => parallel && cellLoader;
-
-  /// Parts a loader handles per own cycle (loader cells only).
-  final int cellParts;
-
-  /// Number of equal machines this study stands for (loader cells only).
-  final int cellMachines;
-
   /// This study with other line fields (how it stands in its group's
   /// line), e.g. the effective values of a flattened plant.
   Study copyWith({
     bool? parallel,
-    bool? waitForSlowest,
-    bool? cellLoader,
+    bool? coupled,
+    int? count,
     int? bufferCapacity,
     int? bufferStoreMicros,
     int? bufferRetrieveMicros,
@@ -141,16 +134,14 @@ class Study {
     groupPosition: groupPosition,
     revision: revision,
     parallel: parallel ?? this.parallel,
-    waitForSlowest: waitForSlowest ?? this.waitForSlowest,
+    coupled: coupled ?? this.coupled,
+    count: count ?? this.count,
     bufferCapacity: bufferCapacity ?? this.bufferCapacity,
     bufferStoreMicros: bufferStoreMicros ?? this.bufferStoreMicros,
     bufferRetrieveMicros: bufferRetrieveMicros ?? this.bufferRetrieveMicros,
     conveyorCapacity: conveyorCapacity ?? this.conveyorCapacity,
     conveyorTransportMicros:
         conveyorTransportMicros ?? this.conveyorTransportMicros,
-    cellLoader: cellLoader ?? this.cellLoader,
-    cellParts: cellParts,
-    cellMachines: cellMachines,
   );
 }
 
@@ -170,7 +161,8 @@ class StepDefinition {
   final String name;
 
   /// Waiting for supply (a machine, material): the step counts for the
-  /// study itself, but is left out of the work time a loader cell uses.
+  /// study itself, but is left out of the time its station uses in the
+  /// line.
   final bool waiting;
 }
 

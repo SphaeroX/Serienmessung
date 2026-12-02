@@ -50,9 +50,8 @@ ExportInput member(
     createdAt: DateTime(2026),
     lastActiveAt: DateTime(2026),
     parallel: loader,
-    cellLoader: loader,
-    cellParts: parts,
-    cellMachines: machines,
+    coupled: loader,
+    count: loader ? parts : machines,
   ),
   steps: const [],
   measurements: [time(id, null, seconds)],
@@ -85,7 +84,7 @@ ExportInput loaderWithWaiting(int id, String name) {
       createdAt: DateTime(2026),
       lastActiveAt: DateTime(2026),
       parallel: true,
-      cellLoader: true,
+      coupled: true,
     ),
     steps: steps,
     measurements: [time(id, id * 10, 32), time(id, id * 10 + 1, 9)],
@@ -118,8 +117,8 @@ ExportInput loaderWithWaiting(int id, String name) {
   );
 }
 
-final labels = lineLabels.withCells(
-  CellReportLabels(
+final labels = lineLabels.withMixed(
+  MixedStationLabels(
     title: 'Loader cell',
     hint: 'Machines served in turn by loaders.',
     resource: 'Resource',
@@ -131,7 +130,7 @@ final labels = lineLabels.withCells(
     optionsTitle: 'Cycle time by number of machines',
     notMeasured: 'The cell needs times.',
     machineCount: (name, count) => '$name x$count',
-    loaderParts: (name, count) => '$name ($count parts per cycle)',
+    partsPerCycle: (name, count) => '$name ($count parts per cycle)',
     best: (count, loader) => 'From $count machines on: $loader',
   ),
 );
@@ -175,9 +174,9 @@ void main() {
       final line = example().line;
       expect(line.stations, hasLength(3));
       final cell = line.stations[1];
-      expect(cell.isCell, isTrue);
+      expect(cell.isMixed, isTrue);
       expect(cell.cycleTime, closeTo(32 * s, 1));
-      expect(cell.cell!.resources.map((r) => (r.name, r.factor)), [
+      expect(cell.resources!.resources.map((r) => (r.name, r.factor)), [
         ('Machine', 3),
         ('Loader 1', 1),
         ('Loader 2', 1),

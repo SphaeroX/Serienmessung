@@ -61,13 +61,13 @@ void main() {
             '${labels[k++]}:${study.name}'
                 '${study.hasBuffer ? '+buffer' : ''}'
                 '${study.hasConveyor ? '+conveyor' : ''}'
-                '${study.waitForSlowest ? '+wait' : ''}'
-                '${study.cellLoader ? '+loader' : ''}',
+                '${study.coupled ? '+every' : ''}',
         },
     ].join(' ');
   }
 
-  test('a study right behind an area cannot be parallel or a loader', () async {
+  test('a study right behind an area cannot be parallel or handle '
+      'every part', () async {
     await member('A');
     await area('X');
     final b = await member('B');
@@ -79,12 +79,12 @@ void main() {
     );
     await groups.setParallel(b, true);
     expect(await line(), '1:A [X] 2:B+buffer');
-    await groups.setCellLoader(b, true);
+    await groups.setCoupled(b, true);
     expect(await line(), '1:A [X] 2:B+buffer');
   });
 
   test('an area dropped inside a station splits it, both parts keep '
-      'waiting', () async {
+      'handling every part', () async {
     final a = await member('A');
     await groups.setBuffer(
       a,
@@ -95,9 +95,14 @@ void main() {
     final b = await member('B', parallel: true);
     final c = await member('C', parallel: true);
     final d = await member('D', parallel: true);
-    await groups.setWaitForSlowest(a, true);
+    for (final id in [a, b, c, d]) {
+      await groups.setCoupled(id, true);
+    }
     final x = await area('X');
-    expect(await line(), '1a:A+buffer+wait 1b:B 1c:C 1d:D [X]');
+    expect(
+      await line(),
+      '1a:A+buffer+every 1b:B+every 1c:C+every 1d:D+every [X]',
+    );
     await groups.reorderMembers(plant, [
       MemberKey.study(a),
       MemberKey.study(b),
@@ -107,23 +112,31 @@ void main() {
     ], moved: MemberKey.area(x));
     // C is the first machine of a station of its own behind the area; the
     // buffer stays before A.
-    expect(await line(), '1a:A+buffer+wait 1b:B [X] 2a:C+wait 2b:D');
+    expect(
+      await line(),
+      '1a:A+buffer+every 1b:B+every [X] 2a:C+every 2b:D+every',
+    );
   });
 
-  test('a split part with a single machine stops waiting', () async {
-    final a = await member('A');
-    final b = await member('B', parallel: true);
-    final c = await member('C', parallel: true);
-    await groups.setWaitForSlowest(a, true);
-    final x = await area('X');
-    await groups.reorderMembers(plant, [
-      MemberKey.study(a),
-      MemberKey.area(x),
-      MemberKey.study(b),
-      MemberKey.study(c),
-    ], moved: MemberKey.area(x));
-    expect(await line(), '1:A [X] 2a:B+wait 2b:C');
-  });
+  test(
+    'a split part with a single machine stops handling every part',
+    () async {
+      final a = await member('A');
+      final b = await member('B', parallel: true);
+      final c = await member('C', parallel: true);
+      for (final id in [a, b, c]) {
+        await groups.setCoupled(id, true);
+      }
+      final x = await area('X');
+      await groups.reorderMembers(plant, [
+        MemberKey.study(a),
+        MemberKey.area(x),
+        MemberKey.study(b),
+        MemberKey.study(c),
+      ], moved: MemberKey.area(x));
+      expect(await line(), '1:A [X] 2a:B+every 2b:C+every');
+    },
+  );
 
   test('an area between the first and the second machine', () async {
     final a = await member('A');
@@ -136,7 +149,7 @@ void main() {
     );
     await groups.setConveyor(b, capacity: 2, transportMicros: 5 * s);
     final c = await member('C', parallel: true);
-    await groups.setCellLoader(c, true);
+    await groups.setCoupled(c, true);
     final x = await area('X');
     await groups.reorderMembers(plant, [
       MemberKey.study(a),
@@ -159,12 +172,17 @@ void main() {
       retrieveMicros: 2 * s,
     );
     await groups.setConveyor(b, capacity: 2, transportMicros: 5 * s);
-    await member('C', parallel: true);
-    await member('D', parallel: true);
-    await groups.setWaitForSlowest(b, true);
-    expect(await line(), '1:A [X] 2a:B+buffer+conveyor+wait 2b:C 2c:D');
+    final c = await member('C', parallel: true);
+    final d = await member('D', parallel: true);
+    for (final id in [b, c, d]) {
+      await groups.setCoupled(id, true);
+    }
+    expect(
+      await line(),
+      '1:A [X] 2a:B+buffer+conveyor+every 2b:C+every 2c:D+every',
+    );
     await groups.moveToGroup(b, null);
-    expect(await line(), '1:A [X] 2a:C+buffer+conveyor+wait 2b:D');
+    expect(await line(), '1:A [X] 2a:C+buffer+conveyor+every 2b:D+every');
   });
 
   test('moving a study over an area keeps the other stations', () async {

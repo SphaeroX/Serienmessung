@@ -53,8 +53,8 @@ void main() {
       [
         e.study.name,
         e.study.parallel,
-        e.study.cellLoader,
-        e.study.waitForSlowest,
+        e.study.coupled,
+        e.study.count,
         e.study.bufferCapacity,
         e.study.bufferStoreMicros,
         e.study.bufferRetrieveMicros,
@@ -86,10 +86,8 @@ void main() {
                 : CycleTimeMethod.parse(e.study.cycleTimeMethod!),
           ),
           parallel: e.study.parallel,
-          waitForSlowest: e.study.waitForSlowest,
-          cellLoader: e.study.isCellLoader,
-          cellParts: e.study.cellParts,
-          cellMachines: e.study.cellMachines,
+          coupled: e.study.coupled,
+          count: e.study.count,
           buffer: e.study.hasBuffer
               ? LineBuffer(
                   capacity: e.study.bufferCapacity,
@@ -123,7 +121,8 @@ void main() {
     ids['S1'] = await machine('S1', 40);
     ids['S2'] = await machine('S2', 70);
     ids['S2b'] = await machine('S2b', 65, parallel: true);
-    await groups.setWaitForSlowest(ids['S2']!, true);
+    await groups.setCoupled(ids['S2']!, true);
+    await groups.setCoupled(ids['S2b']!, true);
     ids['S3'] = await machine('S3', 45);
     await groups.setBuffer(
       ids['S3']!,

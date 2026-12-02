@@ -19,12 +19,12 @@ const _hour = 3600 * _s;
 const _jitter = [0.0, 0.6, -0.4, 1.1, -0.8, 0.3, -0.2, 0.5, -0.6, 0.9, -0.3];
 
 /// Adds sample data that shows every feature of the app: a small housing
-/// line as a group (a loader cell, parallel machines that share the work,
-/// a station that waits for its slowest machine, buffers, conveyors,
-/// special cycles and planned stops, revisions, special times, machines
-/// with a typed cycle time, a simple study with laps) and a step-timer
-/// study outside the group. Existing data is left alone; every load adds a
-/// new copy.
+/// line as a group (machines served by loaders, parallel machines that
+/// share the work, a station that waits for its slowest machine, buffers,
+/// conveyors, special cycles and planned stops, revisions, special times,
+/// machines with a typed cycle time, a simple study with laps) and a
+/// step-timer study outside the group. Existing data is left alone; every
+/// load adds a new copy.
 ///
 /// The housing line is an area of the plant "Demo: plant"; the second area
 /// is shipping (labeler 35 s, palletizer 40 s, both typed), with a conveyor
@@ -39,7 +39,7 @@ const _jitter = [0.0, 0.6, -0.4, 1.1, -0.8, 0.3, -0.2, 0.5, -0.6, 0.9, -0.3];
 ///
 /// The line (stations in order):
 /// 1. Saw – typed 57 s, blade change every 8 h (10 min).
-/// 2. Loader cell – three equal lathes (one time study, occupied ~88 s per
+/// 2. Lathes and loaders – three equal lathes (one time study, occupied ~88 s per
 ///    part) served in turn by loader 1 (~32 s per part, the bottleneck of
 ///    the cell), loader 2 (~20 s) and the magazine loader (typed 15 s).
 ///    Waiting for the machine or the magazine is marked as waiting time
@@ -97,7 +97,7 @@ class DemoDataService {
       durationMicros: 600 * _s,
     );
 
-    // 2. Loader cell: three lathes served by three loaders.
+    // 2. Three lathes served by three loaders (a mixed station).
     await _loaderCell(t, today, machines, groupId);
 
     // 3. Two milling centres in parallel, a buffer before them.
@@ -153,13 +153,14 @@ class DemoDataService {
       groupId: groupId,
       cycleMicros: 52 * _s,
     );
-    await machines.createMachine(
+    final sealCutter = await machines.createMachine(
       name: t.sealCutter,
       groupId: groupId,
       cycleMicros: 38 * _s,
       parallel: true,
     );
-    await groups.setWaitForSlowest(coverPress, true);
+    await groups.setCoupled(coverPress, true);
+    await groups.setCoupled(sealCutter, true);
 
     // 6. Manual assembly with one disturbed cycle (IQR removes it).
     final assembly = await _timeStudy(
@@ -232,7 +233,7 @@ class DemoDataService {
     return groupId;
   }
 
-  /// Station 2: the loader cell. Three equal lathes are served in turn by
+  /// Station 2: three equal lathes are served in turn by
   /// loader 1 (double gripper), loader 2 (equips from a magazine) and the
   /// magazine loader. With about 32 s per part the cell is far faster than
   /// the milling centres, so the line keeps its pace.
@@ -267,6 +268,13 @@ class DemoDataService {
       return id;
     }
 
+    /// Makes [id] a loader: in the station of the lathes, handling every
+    /// part.
+    Future<void> loader(int id) async {
+      await groups.setParallel(id, true);
+      await groups.setCoupled(id, true);
+    }
+
     // Three equal lathes: change, equipping, machining – then they wait.
     final machine = await member(t.cellMachine, t.cellMachineSteps, const [
       8,
@@ -274,10 +282,10 @@ class DemoDataService {
       70,
       8,
     ], waiting: 3);
-    await groups.setCellMachines(machine, 3);
+    await groups.setCount(machine, 3);
     // Loader 1 (double gripper) touches every part: 32 s without waiting
     // for the machine.
-    await groups.setCellLoader(
+    await loader(
       await member(t.cellLoader(1), t.cellLoader1Steps, const [
         4,
         5,
@@ -287,10 +295,9 @@ class DemoDataService {
         4,
         6,
       ], waiting: 2),
-      true,
     );
     // Loader 2 equips the machine from the magazine: 20 s.
-    await groups.setCellLoader(
+    await loader(
       await member(t.cellLoader(2), t.cellLoader2Steps, const [
         4,
         4,
@@ -298,16 +305,14 @@ class DemoDataService {
         3,
         5,
       ], waiting: 4),
-      true,
     );
     // The magazine loader only has to keep up on average.
-    await groups.setCellLoader(
+    await loader(
       await machines.createMachine(
         name: t.cellMagazineLoader,
         groupId: groupId,
         cycleMicros: 15 * _s,
       ),
-      true,
     );
   }
 

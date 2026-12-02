@@ -80,7 +80,7 @@ StudyAnalysis analysis(int seconds) {
         mode: st.mode,
         current: analysis(_seconds[st.id]!),
         parallel: st.parallel,
-        waitForSlowest: st.waitForSlowest,
+        coupled: st.coupled,
         buffer: st.hasBuffer
             ? LineBuffer(
                 capacity: st.bufferCapacity,
@@ -217,8 +217,10 @@ void main() {
       tree[id] = members;
     }
     // One waiting station and one conveyor.
-    final first = tree[10]![1] as StudyMember;
-    tree[10]![1] = StudyMember(first.study.copyWith(waitForSlowest: true));
+    for (final k in [1, 2]) {
+      final member = tree[10]![k] as StudyMember;
+      tree[10]![k] = StudyMember(member.study.copyWith(coupled: true));
+    }
     final third = tree[11]![0] as StudyMember;
     tree[11]![0] = StudyMember(
       third.study.copyWith(

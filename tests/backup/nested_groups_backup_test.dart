@@ -211,7 +211,7 @@ void main() {
     for (final s in (json['studies'] as List).cast<Map>()) {
       if (s['name'] == 'B') {
         s['parallel'] = true;
-        s['cellLoader'] = true;
+        s['coupled'] = true;
       }
     }
     await BackupService(target).importJson(jsonEncode(json), replace: true);
@@ -219,7 +219,7 @@ void main() {
       target,
     ).listStudies()).firstWhere((s) => s.study.name == 'B').study;
     expect(b.parallel, isFalse);
-    expect(b.cellLoader, isFalse);
+    expect(b.coupled, isFalse);
   });
 
   test('parents are created first, whatever the order in the file', () async {
