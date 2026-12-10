@@ -22,6 +22,11 @@ void main() {
     );
   });
 
+  test('only android offers the local MCP server', () {
+    expect(PlatformFeatures.of(TargetPlatform.android).mcpServer, isTrue);
+    expect(PlatformFeatures.of(TargetPlatform.iOS).mcpServer, isFalse);
+  });
+
   ProviderContainer containerOn(TargetPlatform platform) {
     final container = ProviderContainer(
       overrides: [

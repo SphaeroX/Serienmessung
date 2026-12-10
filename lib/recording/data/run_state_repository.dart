@@ -51,6 +51,17 @@ class RunStateRepository {
     ],
   );
 
+  /// Whether a recording of study [studyId] is in progress.
+  Future<bool> hasRun(int studyId) async {
+    final rows = await _db.db.query(
+      'run_state',
+      columns: ['study_id'],
+      where: 'study_id = ?',
+      whereArgs: [studyId],
+    );
+    return rows.isNotEmpty;
+  }
+
   Future<RunState?> load(int studyId) async {
     final rows = await _db.db.query(
       'run_state',

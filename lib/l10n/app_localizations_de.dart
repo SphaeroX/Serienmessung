@@ -1982,4 +1982,73 @@ class AppLocalizationsDe extends AppLocalizations {
 
   @override
   String get shareGroup => 'Gruppe teilen';
+
+  @override
+  String get mcpSection => 'KI-Zugriff (MCP)';
+
+  @override
+  String get mcpSwitch => 'Lokaler MCP-Server';
+
+  @override
+  String get mcpSwitchHint =>
+      'Ein KI-Agent wie Claude auf einem Computer im selben Netzwerk kann Studien und Gruppen anlegen und ändern. Läuft, solange die App offen ist; der Bildschirm bleibt an.';
+
+  @override
+  String get mcpStarting => 'Startet…';
+
+  @override
+  String get mcpAddress => 'Adresse';
+
+  @override
+  String get mcpCopyCommand => 'Claude-Code-Befehl kopieren';
+
+  @override
+  String get mcpCopyCommandHint => 'Im Terminal auf dem Computer ausführen';
+
+  @override
+  String get mcpShare => 'Verbindung teilen';
+
+  @override
+  String get mcpShareHint =>
+      'Adresse, Token und Befehl an den Computer schicken';
+
+  @override
+  String mcpShareText(String url, String token, String command) {
+    return 'CycleScope-MCP-Server\n\nAdresse: $url\nToken: $token\n\nClaude Code:\n$command\n\nAndere MCP-Clients: HTTP-Transport, Header \"Authorization: Bearer <Token>\". Handy und Computer müssen im selben Netzwerk sein und die App muss offen bleiben.';
+  }
+
+  @override
+  String get mcpCopyToken => 'Zugriffstoken kopieren';
+
+  @override
+  String get mcpCopyTokenHint => 'Für andere MCP-Clients (Bearer-Token)';
+
+  @override
+  String get mcpNewToken => 'Neuen Zugriffstoken erzeugen';
+
+  @override
+  String get mcpNewTokenHint =>
+      'Verbundene Computer müssen neu eingerichtet werden';
+
+  @override
+  String get mcpNewTokenConfirmTitle => 'Neuen Zugriffstoken erzeugen?';
+
+  @override
+  String get mcpNewTokenConfirmBody =>
+      'Der alte Token funktioniert dann nicht mehr. Jeder Computer, der ihn nutzt, muss neu eingerichtet werden.';
+
+  @override
+  String get mcpNewTokenConfirmAction => 'Neuer Token';
+
+  @override
+  String get mcpErrorNoNetwork =>
+      'Kein Netzwerk gefunden. Verbinde das Handy mit dem WLAN.';
+
+  @override
+  String mcpErrorStart(String details) {
+    return 'Der Server konnte nicht starten: $details';
+  }
+
+  @override
+  String get mcpCopied => 'Kopiert';
 }

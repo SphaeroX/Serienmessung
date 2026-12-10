@@ -112,6 +112,35 @@ void main() {
     }
   });
 
+  testWidgets('android offers the MCP server', (tester) async {
+    usePhoneSize(tester);
+    await tester.pumpWidget(app(const SettingsScreen()));
+    await settle(tester);
+    await tester.scrollUntilVisible(
+      find.byKey(const Key('mcp_server_switch')),
+      300,
+      scrollable: find.byType(Scrollable).first,
+    );
+    expect(find.byKey(const Key('mcp_server_switch')), findsOneWidget);
+  });
+
+  testWidgets('iOS offers no MCP server', (tester) async {
+    usePhoneSize(tester);
+    await tester.pumpWidget(
+      app(
+        const SettingsScreen(),
+        platformFeatures: PlatformFeatures.of(TargetPlatform.iOS),
+      ),
+    );
+    await settle(tester);
+    await tester.scrollUntilVisible(
+      find.byKey(const Key('privacyPolicyTile')),
+      300,
+      scrollable: find.byType(Scrollable).first,
+    );
+    expect(find.byKey(const Key('mcp_server_switch')), findsNothing);
+  });
+
   testWidgets('iOS offers neither volume keys nor the notification', (
     tester,
   ) async {

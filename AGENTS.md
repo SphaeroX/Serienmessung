@@ -43,7 +43,7 @@ Work on roadmap tasks follows [Roadmap/AGENTS.md](Roadmap/AGENTS.md). Current ta
 
 ## Boundaries
 
-- No cloud services, accounts or network calls; all data stays on the device (backup only via file export).
+- No cloud services, accounts or outgoing network calls; all data stays on the device (backup only via file export). Only exception: the optional local MCP server (Android, settings, `lib/mcp/`) that listens in the local network while the app is open and answers token-authenticated requests – see `docs/architecture.md`.
 - Measurement time comes from a monotonic clock behind an injectable interface – never `DateTime.now()` for durations.
 - Platform features (volume keys, microphone, video, foreground service) only behind Dart interfaces with test fakes. iOS gets the Swift side of the platform channel (`ios/Runner/AppDelegate.swift`); Android-only features (volume keys, recording notification) are gated by `platformFeaturesProvider`.
 - Do not implement standard time (performance rating, allowances) – explicit non-goal for now.

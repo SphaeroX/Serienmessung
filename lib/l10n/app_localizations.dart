@@ -3283,6 +3283,126 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Share group'**
   String get shareGroup;
+
+  /// No description provided for @mcpSection.
+  ///
+  /// In en, this message translates to:
+  /// **'AI access (MCP)'**
+  String get mcpSection;
+
+  /// No description provided for @mcpSwitch.
+  ///
+  /// In en, this message translates to:
+  /// **'Local MCP server'**
+  String get mcpSwitch;
+
+  /// No description provided for @mcpSwitchHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Lets an AI agent such as Claude on a computer in the same network create and change studies and groups. Runs while the app is open; the screen stays on.'**
+  String get mcpSwitchHint;
+
+  /// No description provided for @mcpStarting.
+  ///
+  /// In en, this message translates to:
+  /// **'Starting…'**
+  String get mcpStarting;
+
+  /// No description provided for @mcpAddress.
+  ///
+  /// In en, this message translates to:
+  /// **'Address'**
+  String get mcpAddress;
+
+  /// No description provided for @mcpCopyCommand.
+  ///
+  /// In en, this message translates to:
+  /// **'Copy Claude Code command'**
+  String get mcpCopyCommand;
+
+  /// No description provided for @mcpCopyCommandHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Run it in a terminal on your computer'**
+  String get mcpCopyCommandHint;
+
+  /// No description provided for @mcpShare.
+  ///
+  /// In en, this message translates to:
+  /// **'Share connection'**
+  String get mcpShare;
+
+  /// No description provided for @mcpShareHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Send address, token and command to your computer'**
+  String get mcpShareHint;
+
+  /// No description provided for @mcpShareText.
+  ///
+  /// In en, this message translates to:
+  /// **'CycleScope MCP server\n\nAddress: {url}\nToken: {token}\n\nClaude Code:\n{command}\n\nOther MCP clients: HTTP transport, header \"Authorization: Bearer <token>\". Phone and computer must be in the same network and the app must stay open.'**
+  String mcpShareText(String url, String token, String command);
+
+  /// No description provided for @mcpCopyToken.
+  ///
+  /// In en, this message translates to:
+  /// **'Copy access token'**
+  String get mcpCopyToken;
+
+  /// No description provided for @mcpCopyTokenHint.
+  ///
+  /// In en, this message translates to:
+  /// **'For other MCP clients (Bearer token)'**
+  String get mcpCopyTokenHint;
+
+  /// No description provided for @mcpNewToken.
+  ///
+  /// In en, this message translates to:
+  /// **'New access token'**
+  String get mcpNewToken;
+
+  /// No description provided for @mcpNewTokenHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Connected computers must be set up again'**
+  String get mcpNewTokenHint;
+
+  /// No description provided for @mcpNewTokenConfirmTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Create a new access token?'**
+  String get mcpNewTokenConfirmTitle;
+
+  /// No description provided for @mcpNewTokenConfirmBody.
+  ///
+  /// In en, this message translates to:
+  /// **'The old token stops working. Every computer that uses it must be set up again.'**
+  String get mcpNewTokenConfirmBody;
+
+  /// No description provided for @mcpNewTokenConfirmAction.
+  ///
+  /// In en, this message translates to:
+  /// **'New token'**
+  String get mcpNewTokenConfirmAction;
+
+  /// No description provided for @mcpErrorNoNetwork.
+  ///
+  /// In en, this message translates to:
+  /// **'No network found. Connect the phone to Wi-Fi.'**
+  String get mcpErrorNoNetwork;
+
+  /// No description provided for @mcpErrorStart.
+  ///
+  /// In en, this message translates to:
+  /// **'The server could not start: {details}'**
+  String mcpErrorStart(String details);
+
+  /// No description provided for @mcpCopied.
+  ///
+  /// In en, this message translates to:
+  /// **'Copied'**
+  String get mcpCopied;
 }
 
 class _AppLocalizationsDelegate

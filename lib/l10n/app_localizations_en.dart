@@ -1975,4 +1975,71 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get shareGroup => 'Share group';
+
+  @override
+  String get mcpSection => 'AI access (MCP)';
+
+  @override
+  String get mcpSwitch => 'Local MCP server';
+
+  @override
+  String get mcpSwitchHint =>
+      'Lets an AI agent such as Claude on a computer in the same network create and change studies and groups. Runs while the app is open; the screen stays on.';
+
+  @override
+  String get mcpStarting => 'Starting…';
+
+  @override
+  String get mcpAddress => 'Address';
+
+  @override
+  String get mcpCopyCommand => 'Copy Claude Code command';
+
+  @override
+  String get mcpCopyCommandHint => 'Run it in a terminal on your computer';
+
+  @override
+  String get mcpShare => 'Share connection';
+
+  @override
+  String get mcpShareHint => 'Send address, token and command to your computer';
+
+  @override
+  String mcpShareText(String url, String token, String command) {
+    return 'CycleScope MCP server\n\nAddress: $url\nToken: $token\n\nClaude Code:\n$command\n\nOther MCP clients: HTTP transport, header \"Authorization: Bearer <token>\". Phone and computer must be in the same network and the app must stay open.';
+  }
+
+  @override
+  String get mcpCopyToken => 'Copy access token';
+
+  @override
+  String get mcpCopyTokenHint => 'For other MCP clients (Bearer token)';
+
+  @override
+  String get mcpNewToken => 'New access token';
+
+  @override
+  String get mcpNewTokenHint => 'Connected computers must be set up again';
+
+  @override
+  String get mcpNewTokenConfirmTitle => 'Create a new access token?';
+
+  @override
+  String get mcpNewTokenConfirmBody =>
+      'The old token stops working. Every computer that uses it must be set up again.';
+
+  @override
+  String get mcpNewTokenConfirmAction => 'New token';
+
+  @override
+  String get mcpErrorNoNetwork =>
+      'No network found. Connect the phone to Wi-Fi.';
+
+  @override
+  String mcpErrorStart(String details) {
+    return 'The server could not start: $details';
+  }
+
+  @override
+  String get mcpCopied => 'Copied';
 }

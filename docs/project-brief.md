@@ -31,7 +31,7 @@ Rebuild an existing Android "time study stopwatch" app as a better Flutter app f
 ## Constraints
 
 - Android and iOS (volume keys and the recording notification on Android only).
-- Offline only, all data on device.
+- Offline only, all data on device. The optional local MCP server (Android, off by default) only listens in the local network while the app is open; the app makes no outgoing calls.
 - English-first UI with German translation; code and identifiers in English.
 
 ## Open decisions

@@ -1238,5 +1238,45 @@
   },
   "deleteGroupsKeepStudies": "Keep studies",
   "deleteGroupsWithStudies": "Delete studies too",
-  "shareGroup": "Share group"
+  "shareGroup": "Share group",
+  "mcpSection": "AI access (MCP)",
+  "mcpSwitch": "Local MCP server",
+  "mcpSwitchHint": "Lets an AI agent such as Claude on a computer in the same network create and change studies and groups. Runs while the app is open; the screen stays on.",
+  "mcpStarting": "Starting…",
+  "mcpAddress": "Address",
+  "mcpCopyCommand": "Copy Claude Code command",
+  "mcpCopyCommandHint": "Run it in a terminal on your computer",
+  "mcpShare": "Share connection",
+  "mcpShareHint": "Send address, token and command to your computer",
+  "mcpShareText": "CycleScope MCP server\n\nAddress: {url}\nToken: {token}\n\nClaude Code:\n{command}\n\nOther MCP clients: HTTP transport, header \"Authorization: Bearer <token>\". Phone and computer must be in the same network and the app must stay open.",
+  "@mcpShareText": {
+    "placeholders": {
+      "url": {
+        "type": "String"
+      },
+      "token": {
+        "type": "String"
+      },
+      "command": {
+        "type": "String"
+      }
+    }
+  },
+  "mcpCopyToken": "Copy access token",
+  "mcpCopyTokenHint": "For other MCP clients (Bearer token)",
+  "mcpNewToken": "New access token",
+  "mcpNewTokenHint": "Connected computers must be set up again",
+  "mcpNewTokenConfirmTitle": "Create a new access token?",
+  "mcpNewTokenConfirmBody": "The old token stops working. Every computer that uses it must be set up again.",
+  "mcpNewTokenConfirmAction": "New token",
+  "mcpErrorNoNetwork": "No network found. Connect the phone to Wi-Fi.",
+  "mcpErrorStart": "The server could not start: {details}",
+  "@mcpErrorStart": {
+    "placeholders": {
+      "details": {
+        "type": "String"
+      }
+    }
+  },
+  "mcpCopied": "Copied"
 }

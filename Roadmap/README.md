@@ -14,7 +14,9 @@ Neuentwicklung einer bestehenden Android-App "Zeitstudie Stoppuhr" als bessere F
 
 ## Aktueller Status
 
-Stand: 2026-12-02 – **Version 1.11.0 (Task_51):** Laderzelle und Stationsoption „Auf langsamste Maschine warten“ sind durch zwei allgemeine Felder je Gruppenmitglied ersetzt: „Bearbeitet jedes Teil“ (`coupled`) und „Anzahl ×n“ (`count`, gleiche Maschinen bzw. Teile pro Zyklus). Nur teilende Mitglieder = Parallelstation, nur „jedes Teil“ = Station wartet auf die langsamste, gemischt = frühere Laderzelle (auch mit ungleichen Maschinen). Wartezeit-Merker gelten jetzt in der Linienanalyse für jede Station. Migration v19, keine Rückwärtskompatibilität (Nutzerentscheidung). Details: „[Task_51]“ unten.
+Stand: 2026-12-10 – **Version 1.12.0 (Task_52):** Lokaler MCP-Server in den Einstellungen (nur Android, aus per Standard, läuft solange die App offen ist, Bearer-Token zum Kopieren/Teilen): ein KI-Agent im selben Netzwerk legt Studien, Schritte, Gruppen, Bereiche, Stationen, Puffer und Transportbänder an. Einzige Ausnahme von „keine Netzwerkverbindungen“ (`INTERNET`-Berechtigung, Datenschutzerklärung ergänzt). Details: `docs/architecture.md` und `Roadmap/Archiv/Task_52.md`.
+
+Vorher: 2026-12-02 – **Version 1.11.0 (Task_51):** Laderzelle und Stationsoption „Auf langsamste Maschine warten“ sind durch zwei allgemeine Felder je Gruppenmitglied ersetzt: „Bearbeitet jedes Teil“ (`coupled`) und „Anzahl ×n“ (`count`, gleiche Maschinen bzw. Teile pro Zyklus). Nur teilende Mitglieder = Parallelstation, nur „jedes Teil“ = Station wartet auf die langsamste, gemischt = frühere Laderzelle (auch mit ungleichen Maschinen). Wartezeit-Merker gelten jetzt in der Linienanalyse für jede Station. Migration v19, keine Rückwärtskompatibilität (Nutzerentscheidung). Details: „[Task_51]“ unten.
 
 Vorher: 2026-11-27 – **Version 1.10.0:** Studientyp ändern (Gruppen-Screen, Menü einer Studie/Maschine: Einfach, Zeitstudie, Schritt-Timer; Platz in der Gruppe bleibt, Zeiten und Revisionen werden gelöscht, `StudyRepository.changeMode`); die erste Maschine einer Station nimmt beim Ziehen und bei Hoch/Runter die ganze Station mit (`stationMoveOrder`); im Text-Modus beim Bearbeiten scrollt der Screen, damit das Schritte-Feld über der Tastatur bleibt.
 
@@ -73,6 +75,7 @@ Vorher: 2026-11-26 – **Roadmap abgeschlossen, Erweiterung 7 (Task_47–50) erl
 | 49 | Import, Wiederherstellen und Löschen: Validierung, Gruppenliste und Benachrichtigung | erledigt |
 | 50 | Simulationsbildschirm absichern und Version 1.9.2 | erledigt |
 | 51 | Laderzelle durch allgemeine Stationsmitglieder ersetzen, Version 1.11.0 | erledigt |
+| 52 | Lokaler MCP-Server für KI-Agenten, Version 1.12.0 | erledigt |
 
 Status ist `offen`, `läuft` (Datei trägt das Präfix `RUN_`) oder `erledigt` (Datei liegt in `Archiv/`). Die Tabelle wird beim Archivieren eines Tasks aktualisiert.
 

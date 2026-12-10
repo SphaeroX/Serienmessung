@@ -14,7 +14,8 @@ Time and motion study stopwatch for Android and iOS (Flutter): define work steps
 - **Machines served by loaders**: members of a station either share the parts (the machines) or handle every part (e.g. loaders on a shared rail). Each member is measured as a study of its own; waiting for a machine or for material is marked as waiting time and left out of the line. The app shows the station cycle time, the bottleneck (a loader or the machines), utilization and waiting time per member, and a table for 1–6 machines that tells from which number on another machine brings nothing. Unequal machines are possible. In the line the station counts as one.
 - **Conveyors, buffers and simulation**: conveyors between stations (measured transport time, parts that can jam on them) and buffers (places, store and retrieve time) store parts only on a jam and empty themselves again. A simulation plays the line through for a shift, 24 hours or a free period – optionally with a machine failure – and shows the parts made and lost with and without buffers, buffer fill and station utilization.
 - **Exports**: CSV, Excel and PDF per study; group reports as a PDF with cover, clickable contents, line analysis, buffers and failure risk (with simulated losses for an assumed failure), and as a linked Excel workbook (contents with links, line formulas on the study sheets). All reports name the revision and the time of the last measurement.
-- **Data**: local only (SQLite), backup and restore via a JSON file (includes groups and revisions); share selected studies or whole groups with colleagues and import their files (import button or "Open with CycleScope").
+- **Data**: local only (SQLite, no network calls of its own), backup and restore via a JSON file (includes groups and revisions); share selected studies or whole groups with colleagues and import their files (import button or "Open with CycleScope").
+- **AI access (MCP, Android)**: Settings → "Local MCP server" lets an AI agent such as Claude Code on a computer in the same network create and change studies (simple, time study, step timer, with steps), groups, areas, stations, buffers and conveyors. The server runs only while the app is open and needs an access token; the settings copy or share the ready-made `claude mcp add` command.
 - **Demo data**: Settings → "Load demo data" adds one sample housing line that shows everything (three machines served by three loaders, parallel machines, a station that waits for its slowest machine, buffers, conveyors, special cycles, revisions, special times) and a changeover study to try out every feature; your own data stays untouched.
 
 - Agent / developer rules: [AGENTS.md](AGENTS.md)
@@ -30,7 +31,7 @@ flutter run
 ## Download
 
 - **iOS (iPhone & iPad)**: [App Store](https://apps.apple.com/us/app/cyclescope-time-study/id6835546516)
-- **Android**: signed APKs are on the [Releases page](https://github.com/SphaeroX/Serienmessung/releases). A release is built by pushing a version tag (`git tag v1.9.2 && git push origin v1.9.2`), see [release.yml](.github/workflows/release.yml).
+- **Android**: signed APKs are on the [Releases page](https://github.com/SphaeroX/Serienmessung/releases). A release is built by pushing a version tag (`git tag v1.12.0 && git push origin v1.12.0`), see [release.yml](.github/workflows/release.yml).
 
 ## Screenshots
 

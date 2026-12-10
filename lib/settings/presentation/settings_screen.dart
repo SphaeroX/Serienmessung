@@ -9,11 +9,12 @@ import '../../core/providers.dart';
 import '../../core/time_format.dart';
 import '../../demo/presentation/demo_data_tile.dart';
 import '../../l10n/app_localizations.dart';
+import '../../mcp/presentation/mcp_server_section.dart';
 import '../domain/app_settings.dart';
 import 'settings_controller.dart';
 
 /// App version shown in the settings.
-const appVersion = '1.9.2';
+const appVersion = '1.12.0';
 
 final privacyPolicyUrl = Uri.parse(
   'https://sphaerox.github.io/Serienmessung/privacy/',
@@ -267,6 +268,10 @@ class SettingsScreen extends ConsumerWidget {
               if (v != null) ctrl.update((x) => x.copyWith(failureMinutes: v));
             },
           ),
+          if (features.mcpServer) ...[
+            header(l.mcpSection),
+            const McpServerSection(),
+          ],
           header(l.data),
           const BackupTiles(),
           const DemoDataTile(),
