@@ -66,12 +66,14 @@ void main() {
     await settle(tester);
   }
 
-  testWidgets('the first area offers no buffer or conveyor', (tester) async {
+  testWidgets('the first area offers a buffer and a conveyor too', (
+    tester,
+  ) async {
     await open(tester);
     await tester.tap(find.byKey(Key('areaMenu_$first')));
     await tester.pumpAndSettle();
-    expect(find.byKey(const Key('areaAddBuffer')), findsNothing);
-    expect(find.byKey(const Key('areaAddConveyor')), findsNothing);
+    expect(find.byKey(const Key('areaAddBuffer')), findsOneWidget);
+    expect(find.byKey(const Key('areaAddConveyor')), findsOneWidget);
   });
 
   testWidgets('a buffer before an area is added, edited and removed', (

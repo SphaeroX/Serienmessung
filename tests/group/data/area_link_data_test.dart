@@ -99,10 +99,9 @@ void main() {
       MemberKey.area(a),
     ], moved: MemberKey.area(b));
     expect(await linked(), isTrue);
-    // As the first member it has no effect, but it is kept and works again
-    // once something stands before it.
+    // As the first member it stands at the start of the line.
     var line = flattenGroup(plant, await groups.loadTree(plant));
-    expect(line.entries.first.study.hasBuffer, isFalse);
+    expect(line.entries.first.study.bufferCapacity, 6);
     await groups.reorderMembers(plant, [
       MemberKey.area(a),
       MemberKey.area(b),

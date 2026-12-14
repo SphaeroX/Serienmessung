@@ -512,13 +512,13 @@ class LineSimulation {
     var nextStop = 0;
     final buffers = [
       for (var i = 0; i < stations.length; i++)
-        i > 0 && stations[i].bufferBefore != null
+        stations[i].bufferBefore != null
             ? _Buffer(stations[i].bufferBefore!)
             : null,
     ];
     final conveyors = [
       for (var i = 0; i < stations.length; i++)
-        i > 0 && stations[i].conveyorBefore != null
+        stations[i].conveyorBefore != null
             ? _Conveyor(stations[i].conveyorBefore!)
             : null,
     ];
@@ -639,7 +639,9 @@ class LineSimulation {
         changed = false;
         for (var si = last; si >= 0; si--) {
           final own = units[si];
-          if (si == 0) {
+          // Before the first station a supply always has a part ready.
+          final supply = si == 0;
+          if (supply && buffers[0] == null && conveyors[0] == null) {
             for (final m in own) {
               if (available(m, t)) {
                 start(m, t);
@@ -653,7 +655,14 @@ class LineSimulation {
             for (final m in own)
               if (available(m, t)) m,
           ]..sort((a, b) => a.cycle.compareTo(b.cycle));
-          final holders = waiting(units[si - 1]);
+          final holders = supply ? <_Machine>[] : waiting(units[si - 1]);
+          // A finished part (or one of the supply) waits to move on.
+          bool hasPart() => supply || holders.isNotEmpty;
+          // Takes the oldest waiting part.
+          void pass() {
+            if (!supply) release(holders.removeAt(0), t);
+          }
+
           final b = buffers[si];
           final c = conveyors[si];
           // A retrieved part waiting in front of the station is older than
@@ -668,8 +677,8 @@ class LineSimulation {
             // only from it (above), and parts that left the station before
             // (at the end of the conveyor, if any) go into it.
             if (c != null) {
-              while (holders.isNotEmpty && c.hasRoom) {
-                release(holders.removeAt(0), t);
+              while (hasPart() && c.hasRoom) {
+                pass();
                 c.add(t + c.spec.transportMicros);
                 changed = true;
               }
@@ -686,11 +695,11 @@ class LineSimulation {
                 ..retrieves += 1;
               changed = true;
             } else if (b.level < b.spec.capacity &&
-                (c != null ? c.waiting(t) : holders.isNotEmpty)) {
+                (c != null ? c.waiting(t) : hasPart())) {
               if (c != null) {
                 c.parts.removeAt(0);
               } else {
-                release(holders.removeAt(0), t);
+                pass();
               }
               b
                 ..storing = true
@@ -708,13 +717,15 @@ class LineSimulation {
               changed = true;
             }
             // Finished parts leave on the conveyor while it has room.
-            while (holders.isNotEmpty && c.hasRoom) {
-              release(holders.removeAt(0), t);
+            while (hasPart() && c.hasRoom) {
+              pass();
               c.add(t + c.spec.transportMicros);
               changed = true;
             }
             if (b == null || !b.idle) continue;
-            if (holders.isNotEmpty &&
+            // The supply never jams: a buffer there never stores.
+            if (!supply &&
+                holders.isNotEmpty &&
                 b.level < b.spec.capacity &&
                 c.waiting(t) &&
                 jam(si, b, b.infeed, t)) {
@@ -741,13 +752,14 @@ class LineSimulation {
             continue;
           }
           // Direct pass on the conveyor.
-          while (free.isNotEmpty && holders.isNotEmpty) {
-            release(holders.removeAt(0), t);
+          while (free.isNotEmpty && hasPart()) {
+            pass();
             start(free.removeAt(0), t);
             changed = true;
           }
           if (b == null || !b.idle) continue;
-          if (holders.isNotEmpty &&
+          if (!supply &&
+              holders.isNotEmpty &&
               b.level < b.spec.capacity &&
               jam(si, b, b.infeed, t)) {
             // Real jam: store the oldest waiting part, its machine is free

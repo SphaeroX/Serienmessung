@@ -61,9 +61,10 @@ void main() {
     await tester.pumpWidget(app(GroupScreen(groupId: groupId)));
     await settle(tester);
 
+    // The first station can have a conveyor before it too.
     await tester.tap(find.byKey(Key('groupStudyMenu_$a')));
     await tester.pumpAndSettle();
-    expect(find.byKey(const Key('addConveyor')), findsNothing);
+    expect(find.byKey(const Key('addConveyor')), findsOneWidget);
     await tester.tapAt(const Offset(10, 10));
     await tester.pumpAndSettle();
 

@@ -14,7 +14,9 @@ Neuentwicklung einer bestehenden Android-App "Zeitstudie Stoppuhr" als bessere F
 
 ## Aktueller Status
 
-Stand: 2026-12-14 – **Version 1.13.0:** Puffer können optional eine Mindestverweilzeit haben (z. B. Ofen): dann läuft jedes Teil durch den Puffer und bleibt mindestens so lange darin (Migration v20, siehe Eintrag unten).
+Stand: 2026-12-15 – **Version 1.14.0:** Puffer und Transportbänder können jetzt auch vor der ersten Station (ganz am Anfang der Linie, auch vor einem Bereich an erster Stelle) stehen. Die Simulation speist die erste Station aus einer Quelle, die immer ein Teil bereithält: Band = Transportzeit/Anlaufverzögerung, Puffer mit Mindestverweilzeit = jedes Teil läuft durch (kann die Ausbringung begrenzen), Stau-Puffer ohne Verweilzeit lagert dort nie ein. Linienanalyse zählt beides zur Durchlaufzeit (Nutzerentscheidung, Tests `tests/group/domain/line_start_link_test.dart`).
+
+Vorher: 2026-12-14 – **Version 1.13.0:** Puffer können optional eine Mindestverweilzeit haben (z. B. Ofen): dann läuft jedes Teil durch den Puffer und bleibt mindestens so lange darin (Migration v20, siehe Eintrag unten).
 
 Vorher: 2026-12-10 – **Version 1.12.0 (Task_52):** Lokaler MCP-Server in den Einstellungen (nur Android, aus per Standard, läuft solange die App offen ist, Bearer-Token zum Kopieren/Teilen): ein KI-Agent im selben Netzwerk legt Studien, Schritte, Gruppen, Bereiche, Stationen, Puffer und Transportbänder an. Einzige Ausnahme von „keine Netzwerkverbindungen“ (`INTERNET`-Berechtigung, Datenschutzerklärung ergänzt). Details: `docs/architecture.md` und `Roadmap/Archiv/Task_52.md`.
 

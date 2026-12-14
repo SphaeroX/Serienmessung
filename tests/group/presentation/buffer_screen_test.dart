@@ -62,9 +62,10 @@ void main() {
     final press = await study(tester, 'Press');
     await pump(tester);
 
+    // The first station can have a buffer before it too.
     await tester.tap(find.byKey(Key('groupStudyMenu_$saw')));
     await tester.pumpAndSettle();
-    expect(find.byKey(const Key('addBuffer')), findsNothing);
+    expect(find.byKey(const Key('addBuffer')), findsOneWidget);
     await tester.tapAt(const Offset(10, 10));
     await tester.pumpAndSettle();
 
@@ -112,6 +113,26 @@ void main() {
     );
     s = await load();
     expect(s.hasBuffer, isFalse);
+  });
+
+  testWidgets('a buffer before the first station is shown', (tester) async {
+    final saw = await study(tester, 'Saw');
+    await study(tester, 'Press');
+    await pump(tester);
+
+    await tester.tap(find.byKey(Key('groupStudyMenu_$saw')));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const Key('addBuffer')));
+    await tester.pumpAndSettle();
+    await tester.enterText(find.byKey(const Key('bufferCapacityField')), '30');
+    await tester.enterText(find.byKey(const Key('bufferStoreField')), '2');
+    await tester.enterText(find.byKey(const Key('bufferRetrieveField')), '2');
+    await tester.tap(find.byKey(const Key('saveBufferButton')));
+    await settleUntil(
+      tester,
+      () => find.byKey(Key('buffer_$saw')).evaluate().isNotEmpty,
+    );
+    expect(find.textContaining('30 places'), findsOneWidget);
   });
 
   testWidgets('invalid buffer values are rejected', (tester) async {

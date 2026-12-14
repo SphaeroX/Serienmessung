@@ -44,8 +44,8 @@ class FlatLine {
 /// never parallel, whatever is stored. The buffer and
 /// conveyor stored before an area ([StudyGroup.hasLink]) go to the area's
 /// first study (replacing its own); when an area starts with an area that
-/// has a link too, the outer one wins. Before the very first study of the
-/// line nothing stands, so a link there has no effect. All other fields
+/// has a link too, the outer one wins. A link before the very first study
+/// stands at the start of the line (the supply feeds it). All other fields
 /// stay as they are. An empty area adds no study. A cycle in the tree
 /// throws a [GroupCycleException].
 FlatLine flattenGroup(int rootId, Map<int, List<GroupMember>> members) {
@@ -58,7 +58,7 @@ FlatLine flattenGroup(int rootId, Map<int, List<GroupMember>> members) {
   Study effective(Study study) {
     var result = boundary ? study.copyWith(parallel: false) : study;
     final l = link;
-    if (l != null && entries.isNotEmpty) {
+    if (l != null) {
       result = result.copyWith(
         bufferCapacity: l.bufferCapacity,
         bufferStoreMicros: l.bufferStoreMicros,

@@ -434,8 +434,8 @@ class LineAnalysis {
               : [LineSegment(machines[k].first.name, times[k]!)],
           isBottleneck: k == bottleneck,
           waitsForSlowest: waits[k],
-          bufferBefore: k == 0 ? null : inputs[groups[k].first].buffer,
-          conveyorBefore: k == 0 ? null : inputs[groups[k].first].conveyor,
+          bufferBefore: inputs[groups[k].first].buffer,
+          conveyorBefore: inputs[groups[k].first].conveyor,
         ),
     ];
     return LineAnalysis(

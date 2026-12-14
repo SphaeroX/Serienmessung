@@ -171,21 +171,22 @@ void main() {
     expect([for (final e in entries) e.study.bufferCapacity], [0, 6, 2]);
   });
 
-  test('an area as the first member: the link has no effect', () {
+  test('an area as the first member: the link stands at the start of the '
+      'line', () {
     final tree = {
       1: [area(2, 'A', buffer: 6, conveyor: 3), study('X', 40)],
       2: [study('A1', 50)],
     };
     final first = flattenGroup(1, tree).entries.first.study;
-    expect(first.hasBuffer, isFalse);
-    expect(first.hasConveyor, isFalse);
-    // Behind an empty area it still has none: nothing stands before it.
+    expect(first.bufferCapacity, 6);
+    expect(first.conveyorCapacity, 3);
+    // Behind an empty area too.
     final empty = {
       1: [area(4, 'E'), area(2, 'A', buffer: 6), study('X', 40)],
       2: [study('A1', 50)],
       4: <GroupMember>[],
     };
-    expect(flattenGroup(1, empty).entries.first.study.hasBuffer, isFalse);
+    expect(flattenGroup(1, empty).entries.first.study.bufferCapacity, 6);
   });
 
   test('a link before an empty area is not passed on', () {

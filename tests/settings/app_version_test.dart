@@ -15,7 +15,7 @@ void main() {
 
   tearDown(() => db.close());
 
-  testWidgets('the settings show version 1.13.0', (tester) async {
+  testWidgets('the settings show version 1.14.0', (tester) async {
     usePhoneSize(tester);
     await tester.pumpWidget(
       ProviderScope(
@@ -28,11 +28,11 @@ void main() {
     );
     await settle(tester);
     await tester.scrollUntilVisible(
-      find.textContaining('1.13.0'),
+      find.textContaining('1.14.0'),
       300,
       scrollable: find.byType(Scrollable).first,
     );
-    expect(appVersion, '1.13.0');
-    expect(find.text('Version 1.13.0'), findsOneWidget);
+    expect(appVersion, '1.14.0');
+    expect(find.text('Version 1.14.0'), findsOneWidget);
   });
 }

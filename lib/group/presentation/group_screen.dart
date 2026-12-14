@@ -1017,10 +1017,10 @@ class _AreaTile extends StatelessWidget {
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
     final group = area?.group;
-    // What stands before the area in this group (not before the first
-    // member, where nothing stands).
-    final showConveyor = index > 0 && (group?.hasConveyor ?? false);
-    final showBuffer = index > 0 && (group?.hasBuffer ?? false);
+    // What stands before the area in this group (before the first member
+    // it stands at the start of the line).
+    final showConveyor = group?.hasConveyor ?? false;
+    final showBuffer = group?.hasBuffer ?? false;
     final card = _card(context, theme);
     if (group == null || (!showBuffer && !showConveyor)) return card;
     final l = AppLocalizations.of(context);
@@ -1142,13 +1142,13 @@ class _AreaTile extends StatelessWidget {
                 value: _AreaAction.moveDown,
                 child: Text(l.moveDown),
               ),
-            if (index > 0 && !(a?.group.hasConveyor ?? true))
+            if (!(a?.group.hasConveyor ?? true))
               PopupMenuItem(
                 key: const Key('areaAddConveyor'),
                 value: _AreaAction.conveyor,
                 child: Text(l.addConveyor),
               ),
-            if (index > 0 && !(a?.group.hasBuffer ?? true))
+            if (!(a?.group.hasBuffer ?? true))
               PopupMenuItem(
                 key: const Key('areaAddBuffer'),
                 value: _AreaAction.buffer,
@@ -1221,15 +1221,18 @@ class _MemberTile extends StatelessWidget {
   final VoidCallback onTap;
   final ValueChanged<_StudyAction> onAction;
 
+  /// First machine of its station: a buffer and a conveyor can stand
+  /// before it (the first station included; the parallel flag of the first
+  /// member is ignored).
+  bool get _stationStart => index == 0 || !summary.study.parallel;
+
   @override
   Widget build(BuildContext context) {
     final l = AppLocalizations.of(context);
     final study = summary.study;
     final theme = Theme.of(context);
-    // A buffer sits before the first machine of a station (not the first).
-    final stationStart = index > 0 && !study.parallel;
-    final showBuffer = study.hasBuffer && stationStart;
-    final showConveyor = study.hasConveyor && stationStart;
+    final showBuffer = study.hasBuffer && _stationStart;
+    final showConveyor = study.hasConveyor && _stationStart;
     final card = _card(context, l, study, theme);
     if (!showBuffer && !showConveyor) return card;
     String t(int micros) => formatTime(
@@ -1367,13 +1370,13 @@ class _MemberTile extends StatelessWidget {
               value: _StudyAction.count,
               child: Text(l.countMenu),
             ),
-            if (index > 0 && !study.parallel && !study.hasConveyor)
+            if (_stationStart && !study.hasConveyor)
               PopupMenuItem(
                 key: const Key('addConveyor'),
                 value: _StudyAction.conveyor,
                 child: Text(l.addConveyor),
               ),
-            if (index > 0 && !study.parallel && !study.hasBuffer)
+            if (_stationStart && !study.hasBuffer)
               PopupMenuItem(
                 key: const Key('addBuffer'),
                 value: _StudyAction.buffer,
