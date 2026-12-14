@@ -103,6 +103,23 @@ void main() {
     expect((await stored(tester)).length, 5);
   });
 
+  testWidgets('the undo snack bar hides itself after three seconds', (
+    tester,
+  ) async {
+    await openCycles(tester);
+    await tapVisible(tester, find.byKey(const Key('deleteCycle-2')));
+    await settle(tester);
+    await pumpFrames(tester);
+    expect(find.text('Undo'), findsOneWidget);
+
+    // pumpFrames above already let one second pass; 3.7 s in total cover
+    // the three seconds on screen plus the slide-in and slide-out.
+    await tester.pump(const Duration(milliseconds: 2300));
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 400));
+    expect(find.byType(SnackBar), findsNothing);
+  });
+
   testWidgets('deleting a single step time marks the cycle incomplete', (
     tester,
   ) async {

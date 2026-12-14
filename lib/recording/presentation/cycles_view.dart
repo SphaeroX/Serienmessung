@@ -26,6 +26,10 @@ class CyclesView extends StatelessWidget {
     messenger.showSnackBar(
       SnackBar(
         content: Text(l.deletedTimes(removed.length)),
+        // A snack bar with an action stays until dismissed by default; it
+        // would cover the control bar, so it hides itself like any other.
+        persist: false,
+        duration: const Duration(seconds: 3),
         action: SnackBarAction(
           label: l.undo,
           onPressed: () => controller.restoreMeasurements(removed),

@@ -14,7 +14,9 @@ Neuentwicklung einer bestehenden Android-App "Zeitstudie Stoppuhr" als bessere F
 
 ## Aktueller Status
 
-Stand: 2026-12-10 – **Version 1.12.0 (Task_52):** Lokaler MCP-Server in den Einstellungen (nur Android, aus per Standard, läuft solange die App offen ist, Bearer-Token zum Kopieren/Teilen): ein KI-Agent im selben Netzwerk legt Studien, Schritte, Gruppen, Bereiche, Stationen, Puffer und Transportbänder an. Einzige Ausnahme von „keine Netzwerkverbindungen“ (`INTERNET`-Berechtigung, Datenschutzerklärung ergänzt). Details: `docs/architecture.md` und `Roadmap/Archiv/Task_52.md`.
+Stand: 2026-12-14 – **Version 1.12.1:** Die Snackbar „Zeiten gelöscht“ mit „Rückgängig“ blendet sich nach 3 Sekunden aus, statt die Bedienleiste dauerhaft zu verdecken (Flutter lässt Snackbars mit Aktion sonst stehen, `persist: false`).
+
+Vorher: 2026-12-10 – **Version 1.12.0 (Task_52):** Lokaler MCP-Server in den Einstellungen (nur Android, aus per Standard, läuft solange die App offen ist, Bearer-Token zum Kopieren/Teilen): ein KI-Agent im selben Netzwerk legt Studien, Schritte, Gruppen, Bereiche, Stationen, Puffer und Transportbänder an. Einzige Ausnahme von „keine Netzwerkverbindungen“ (`INTERNET`-Berechtigung, Datenschutzerklärung ergänzt). Details: `docs/architecture.md` und `Roadmap/Archiv/Task_52.md`.
 
 Vorher: 2026-12-02 – **Version 1.11.0 (Task_51):** Laderzelle und Stationsoption „Auf langsamste Maschine warten“ sind durch zwei allgemeine Felder je Gruppenmitglied ersetzt: „Bearbeitet jedes Teil“ (`coupled`) und „Anzahl ×n“ (`count`, gleiche Maschinen bzw. Teile pro Zyklus). Nur teilende Mitglieder = Parallelstation, nur „jedes Teil“ = Station wartet auf die langsamste, gemischt = frühere Laderzelle (auch mit ungleichen Maschinen). Wartezeit-Merker gelten jetzt in der Linienanalyse für jede Station. Migration v19, keine Rückwärtskompatibilität (Nutzerentscheidung). Details: „[Task_51]“ unten.
 
