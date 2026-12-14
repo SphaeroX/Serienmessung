@@ -628,6 +628,7 @@ List<pw.Widget> _lineSection(
           ll.buffers!.places,
           ll.buffers!.store,
           ll.buffers!.retrieve,
+          ?ll.buffers!.minDwell,
           if (conveyors) ...[
             ll.buffers!.conveyorPlaces!,
             ll.buffers!.conveyorTime!,
@@ -645,6 +646,10 @@ List<pw.Widget> _lineSection(
               st.bufferBefore == null
                   ? ''
                   : _fmt(g, st.bufferBefore!.retrieveMicros),
+              if (ll.buffers!.minDwell != null)
+                st.bufferBefore == null || !st.bufferBefore!.hasMinDwell
+                    ? ''
+                    : _fmt(g, st.bufferBefore!.minDwellMicros),
               if (conveyors) ...[
                 '${st.conveyorBefore?.capacity ?? ''}',
                 st.conveyorBefore == null

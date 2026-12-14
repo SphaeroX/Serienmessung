@@ -803,6 +803,16 @@
       }
     }
   },
+  "bufferMinDwellTime": "Min. dwell time per part (optional)",
+  "bufferMinDwellHint": "With a minimum dwell time every part goes through the buffer and stays at least that long, e.g. in an oven. Leave empty for a buffer that only stores on a jam.",
+  "bufferMinDwell": "Min. dwell {time}",
+  "@bufferMinDwell": {
+    "placeholders": {
+      "time": {
+        "type": "String"
+      }
+    }
+  },
   "shiftLength": "Shift length",
   "failureDuration": "Assumed failure duration",
   "simulation": "Simulation",

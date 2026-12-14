@@ -289,10 +289,16 @@ class _LineBody extends StatelessWidget {
                 leading: const Icon(Icons.inventory_2_outlined),
                 title: Text(l.bufferPlaces(st.bufferBefore!.capacity)),
                 subtitle: Text(
-                  l.bufferTimes(
-                    t(st.bufferBefore!.storeMicros.toDouble()),
-                    t(st.bufferBefore!.retrieveMicros.toDouble()),
-                  ),
+                  [
+                    l.bufferTimes(
+                      t(st.bufferBefore!.storeMicros.toDouble()),
+                      t(st.bufferBefore!.retrieveMicros.toDouble()),
+                    ),
+                    if (st.bufferBefore!.hasMinDwell)
+                      l.bufferMinDwell(
+                        t(st.bufferBefore!.minDwellMicros.toDouble()),
+                      ),
+                  ].join(' · '),
                 ),
               ),
             ),

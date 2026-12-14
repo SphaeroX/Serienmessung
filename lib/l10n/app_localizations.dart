@@ -2276,6 +2276,24 @@ abstract class AppLocalizations {
   /// **'In {store} · out {retrieve}'**
   String bufferTimes(String store, String retrieve);
 
+  /// No description provided for @bufferMinDwellTime.
+  ///
+  /// In en, this message translates to:
+  /// **'Min. dwell time per part (optional)'**
+  String get bufferMinDwellTime;
+
+  /// No description provided for @bufferMinDwellHint.
+  ///
+  /// In en, this message translates to:
+  /// **'With a minimum dwell time every part goes through the buffer and stays at least that long, e.g. in an oven. Leave empty for a buffer that only stores on a jam.'**
+  String get bufferMinDwellHint;
+
+  /// No description provided for @bufferMinDwell.
+  ///
+  /// In en, this message translates to:
+  /// **'Min. dwell {time}'**
+  String bufferMinDwell(String time);
+
   /// No description provided for @shiftLength.
   ///
   /// In en, this message translates to:

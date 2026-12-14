@@ -63,6 +63,7 @@ FlatLine flattenGroup(int rootId, Map<int, List<GroupMember>> members) {
         bufferCapacity: l.bufferCapacity,
         bufferStoreMicros: l.bufferStoreMicros,
         bufferRetrieveMicros: l.bufferRetrieveMicros,
+        bufferMinDwellMicros: l.bufferMinDwellMicros,
         conveyorCapacity: l.conveyorCapacity,
         conveyorTransportMicros: l.conveyorTransportMicros,
       );

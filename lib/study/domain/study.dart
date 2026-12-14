@@ -39,6 +39,7 @@ class Study {
     this.bufferCapacity = 0,
     this.bufferStoreMicros = 0,
     this.bufferRetrieveMicros = 0,
+    this.bufferMinDwellMicros = 0,
     this.conveyorCapacity = 0,
     this.conveyorTransportMicros = 0,
   });
@@ -99,7 +100,13 @@ class Study {
   final int bufferStoreMicros;
   final int bufferRetrieveMicros;
 
+  /// Optional minimum time a part stays in the buffer (0 = none). With one,
+  /// every part goes through the buffer (e.g. an oven), not only on a jam.
+  final int bufferMinDwellMicros;
+
   bool get hasBuffer => bufferCapacity > 0;
+
+  bool get hasBufferMinDwell => hasBuffer && bufferMinDwellMicros > 0;
 
   /// Conveyor before this station of the group: parts that can jam on it
   /// (0 = none) and the time a part needs from the station before.
@@ -117,6 +124,7 @@ class Study {
     int? bufferCapacity,
     int? bufferStoreMicros,
     int? bufferRetrieveMicros,
+    int? bufferMinDwellMicros,
     int? conveyorCapacity,
     int? conveyorTransportMicros,
   }) => Study(
@@ -139,6 +147,7 @@ class Study {
     bufferCapacity: bufferCapacity ?? this.bufferCapacity,
     bufferStoreMicros: bufferStoreMicros ?? this.bufferStoreMicros,
     bufferRetrieveMicros: bufferRetrieveMicros ?? this.bufferRetrieveMicros,
+    bufferMinDwellMicros: bufferMinDwellMicros ?? this.bufferMinDwellMicros,
     conveyorCapacity: conveyorCapacity ?? this.conveyorCapacity,
     conveyorTransportMicros:
         conveyorTransportMicros ?? this.conveyorTransportMicros,

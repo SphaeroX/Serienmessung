@@ -314,7 +314,11 @@ class BufferReportLabels {
     required this.retrieve,
     this.conveyorPlaces,
     this.conveyorTime,
+    this.minDwell,
   });
+
+  /// Column of the minimum dwell time; without it the column is left out.
+  final String? minDwell;
 
   /// Conveyor columns; without them conveyors are left out.
   final String? conveyorPlaces;
@@ -456,6 +460,7 @@ class GroupReportInput {
                 capacity: x.study.bufferCapacity,
                 storeMicros: x.study.bufferStoreMicros,
                 retrieveMicros: x.study.bufferRetrieveMicros,
+                minDwellMicros: x.study.bufferMinDwellMicros,
               )
             : null,
         specialCycles: specialCycles[x.study.id] ?? const [],

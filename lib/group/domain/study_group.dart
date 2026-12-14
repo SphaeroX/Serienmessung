@@ -13,6 +13,7 @@ class StudyGroup {
     this.bufferCapacity = 0,
     this.bufferStoreMicros = 0,
     this.bufferRetrieveMicros = 0,
+    this.bufferMinDwellMicros = 0,
     this.conveyorCapacity = 0,
     this.conveyorTransportMicros = 0,
   });
@@ -24,6 +25,10 @@ class StudyGroup {
   final int bufferCapacity;
   final int bufferStoreMicros;
   final int bufferRetrieveMicros;
+
+  /// Optional minimum time a part stays in the buffer (0 = none), like
+  /// `Study.bufferMinDwellMicros`.
+  final int bufferMinDwellMicros;
 
   bool get hasBuffer => bufferCapacity > 0;
 

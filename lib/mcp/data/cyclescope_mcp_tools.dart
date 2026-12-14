@@ -22,7 +22,7 @@ Studies have a mode:
 - "video": only listed; video studies are created in the app because they need a video file.
 Times are measured live in the app; these tools set up studies, steps and lines, they do not record times.
 
-Groups are lines of machines (e.g. a production line). Their members are studies and areas (groups inside a group, for large plants), in order. Consecutive studies form one station unless they are marked "parallel" (works next to the member before it, e.g. a second identical machine). In a station with several members, "coupled" marks a member that handles every part (a loader or handling robot) instead of sharing the parts; "count" (1-99) is the number of equal machines, or parts per cycle for a coupled member. A buffer (places, store and retrieve seconds) and a conveyor (places, transport seconds) can stand before a station (studyId of its first member) or before an area (areaId).
+Groups are lines of machines (e.g. a production line). Their members are studies and areas (groups inside a group, for large plants), in order. Consecutive studies form one station unless they are marked "parallel" (works next to the member before it, e.g. a second identical machine). In a station with several members, "coupled" marks a member that handles every part (a loader or handling robot) instead of sharing the parts; "count" (1-99) is the number of equal machines, or parts per cycle for a coupled member. A buffer (places, store and retrieve seconds, optional minimum dwell seconds: with one every part goes through the buffer, e.g. an oven; without one it only stores parts on a jam) and a conveyor (places, transport seconds) can stand before a station (studyId of its first member) or before an area (areaId).
 
 Durations are seconds. Ids come from list_studies, list_groups and get_group. Every change is visible in the app at once.''';
 
@@ -301,7 +301,10 @@ List<McpTool> buildCycleScopeMcpTools({
       name: 'set_buffer',
       description:
           'Puts a buffer before the station of studyId (its first member) '
-          'or before the area areaId. capacity 0 removes it.',
+          'or before the area areaId. capacity 0 removes it. With '
+          'minDwellSeconds > 0 every part goes through the buffer and stays '
+          'at least that long (e.g. an oven); without, it only stores parts '
+          'on a jam.',
       inputSchema: _schema(
         {
           'studyId': _int('First member of the station.'),
@@ -309,6 +312,7 @@ List<McpTool> buildCycleScopeMcpTools({
           'capacity': {'type': 'integer', 'minimum': 0},
           'storeSeconds': {'type': 'number', 'minimum': 0},
           'retrieveSeconds': {'type': 'number', 'minimum': 0},
+          'minDwellSeconds': {'type': 'number', 'minimum': 0},
         },
         required: ['capacity'],
       ),
@@ -463,6 +467,7 @@ class _Tools {
                 area.bufferCapacity,
                 area.bufferStoreMicros,
                 area.bufferRetrieveMicros,
+                area.bufferMinDwellMicros,
               ),
             if (area.hasConveyor)
               'conveyor': _conveyor(
@@ -715,6 +720,7 @@ class _Tools {
     final capacity = _capacity(a);
     final store = _micros(a, 'storeSeconds');
     final retrieve = _micros(a, 'retrieveSeconds');
+    final minDwell = _micros(a, 'minDwellSeconds');
     final target = await _linkTarget(a);
     if (target.isArea) {
       capacity == 0
@@ -724,6 +730,7 @@ class _Tools {
               capacity: capacity,
               storeMicros: store,
               retrieveMicros: retrieve,
+              minDwellMicros: minDwell,
             );
     } else {
       capacity == 0
@@ -733,6 +740,7 @@ class _Tools {
               capacity: capacity,
               storeMicros: store,
               retrieveMicros: retrieve,
+              minDwellMicros: minDwell,
             );
     }
     await changed();
@@ -918,17 +926,23 @@ class _Tools {
         s.bufferCapacity,
         s.bufferStoreMicros,
         s.bufferRetrieveMicros,
+        s.bufferMinDwellMicros,
       ),
     if (s.hasConveyor)
       'conveyor': _conveyor(s.conveyorCapacity, s.conveyorTransportMicros),
   };
 
-  static Map<String, dynamic> _buffer(int capacity, int store, int retrieve) =>
-      {
-        'capacity': capacity,
-        'storeSeconds': store / 1000000,
-        'retrieveSeconds': retrieve / 1000000,
-      };
+  static Map<String, dynamic> _buffer(
+    int capacity,
+    int store,
+    int retrieve,
+    int minDwell,
+  ) => {
+    'capacity': capacity,
+    'storeSeconds': store / 1000000,
+    'retrieveSeconds': retrieve / 1000000,
+    if (minDwell > 0) 'minDwellSeconds': minDwell / 1000000,
+  };
 
   static Map<String, dynamic> _conveyor(int capacity, int transport) => {
     'capacity': capacity,

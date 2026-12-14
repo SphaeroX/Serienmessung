@@ -483,6 +483,7 @@ void _writeLine(
       bl.places,
       '${bl.store} [${unit.label}]',
       '${bl.retrieve} [${unit.label}]',
+      if (bl.minDwell != null) '${bl.minDwell} [${unit.label}]',
       if (conveyors) ...[
         bl.conveyorPlaces!,
         '${bl.conveyorTime} [${unit.label}]',
@@ -498,6 +499,8 @@ void _writeLine(
         b == null ? null : IntCellValue(b.capacity),
         b == null ? null : time(b.storeMicros),
         b == null ? null : time(b.retrieveMicros),
+        if (bl.minDwell != null)
+          b == null || !b.hasMinDwell ? null : time(b.minDwellMicros),
         if (conveyors) ...[
           c == null ? null : IntCellValue(c.capacity),
           c == null ? null : time(c.transportMicros),

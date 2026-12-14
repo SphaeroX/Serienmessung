@@ -21,16 +21,27 @@ class SimMachine {
 
 /// A buffer before a station: a machine of its own that stores parts only
 /// when the station is busy and retrieves them again when it is free.
+///
+/// With a minimum dwell time ([minDwellMicros] > 0, e.g. an oven that
+/// heats the parts) every part goes through the buffer and stays there at
+/// least that long before it can be retrieved.
 class SimBuffer {
   const SimBuffer({
     required this.capacity,
     required this.storeMicros,
     required this.retrieveMicros,
+    this.minDwellMicros = 0,
   });
 
   final int capacity;
   final int storeMicros;
   final int retrieveMicros;
+
+  /// Time a part stays in the buffer at least, from the end of storing to
+  /// the start of retrieving (0 = none: the buffer is a bypass).
+  final int minDwellMicros;
+
+  bool get hasMinDwell => minDwellMicros > 0;
 }
 
 /// A station: one or more machines working in parallel.
@@ -312,6 +323,14 @@ class _Buffer {
 
   /// Retrieved part waiting in front of the station (0 or 1).
   int infeed = 0;
+
+  /// With a minimum dwell time: when each stored part may be retrieved,
+  /// oldest first.
+  final List<int> readyAt = [];
+
+  /// A stored part may be retrieved at [t].
+  bool ready(int t) =>
+      !spec.hasMinDwell || (readyAt.isNotEmpty && readyAt.first <= t);
   int stores = 0;
   int retrieves = 0;
 
@@ -365,6 +384,7 @@ class LineSimulation {
                   capacity: st.bufferBefore!.capacity,
                   storeMicros: st.bufferBefore!.storeMicros,
                   retrieveMicros: st.bufferBefore!.retrieveMicros,
+                  minDwellMicros: st.bufferBefore!.minDwellMicros,
                 ),
           conveyorBefore: st.conveyorBefore == null
               ? null
@@ -377,15 +397,24 @@ class LineSimulation {
 
   final List<SimStation> stations;
 
-  bool get hasBuffers => stations.skip(1).any((s) => s.bufferBefore != null);
+  /// Whether the line has a buffer that only stores on a jam. A buffer
+  /// with a minimum dwell time is part of the process (every part goes
+  /// through it), so it does not count.
+  bool get hasBuffers => stations
+      .skip(1)
+      .any((s) => s.bufferBefore != null && !s.bufferBefore!.hasMinDwell);
 
-  /// The same line without any buffer (conveyors stay).
+  /// The same line without any buffer that only stores on a jam (conveyors
+  /// and buffers with a minimum dwell time stay).
   LineSimulation withoutBuffers() => LineSimulation([
     for (final s in stations)
       SimStation(
         name: s.name,
         machines: s.machines,
         waitForSlowest: s.waitForSlowest,
+        bufferBefore: s.bufferBefore != null && s.bufferBefore!.hasMinDwell
+            ? s.bufferBefore
+            : null,
         conveyorBefore: s.conveyorBefore,
       ),
   ]);
@@ -634,6 +663,43 @@ class LineSimulation {
             start(free.removeAt(0), t);
             changed = true;
           }
+          if (b != null && b.spec.hasMinDwell) {
+            // Every part goes through the buffer: the station takes parts
+            // only from it (above), and parts that left the station before
+            // (at the end of the conveyor, if any) go into it.
+            if (c != null) {
+              while (holders.isNotEmpty && c.hasRoom) {
+                release(holders.removeAt(0), t);
+                c.add(t + c.spec.transportMicros);
+                changed = true;
+              }
+            }
+            if (!b.idle) continue;
+            if (b.level > 0 && b.infeed == 0 && b.ready(t)) {
+              // Bring the part that has stayed long enough in front of the
+              // station.
+              b
+                ..level -= 1
+                ..readyAt.removeAt(0)
+                ..retrieving = true
+                ..busyUntil = t + b.spec.retrieveMicros
+                ..retrieves += 1;
+              changed = true;
+            } else if (b.level < b.spec.capacity &&
+                (c != null ? c.waiting(t) : holders.isNotEmpty)) {
+              if (c != null) {
+                c.parts.removeAt(0);
+              } else {
+                release(holders.removeAt(0), t);
+              }
+              b
+                ..storing = true
+                ..busyUntil = t + b.spec.storeMicros
+                ..stores += 1;
+              changed = true;
+            }
+            continue;
+          }
           if (c != null) {
             // Parts at the end of the conveyor go to free machines.
             while (free.isNotEmpty && c.waiting(t)) {
@@ -723,7 +789,12 @@ class LineSimulation {
         }
       }
       for (final b in buffers) {
-        if (b != null && !b.idle) consider(b.busyUntil);
+        if (b == null) continue;
+        if (!b.idle) consider(b.busyUntil);
+        // A part in a buffer with a dwell time becomes ready.
+        if (b.readyAt.isNotEmpty && b.readyAt.first > now) {
+          consider(b.readyAt.first);
+        }
       }
       for (final c in conveyors) {
         if (c == null) continue;
@@ -774,6 +845,7 @@ class LineSimulation {
           b
             ..storing = false
             ..level += 1;
+          if (b.spec.hasMinDwell) b.readyAt.add(t + b.spec.minDwellMicros);
           if (b.level > b.maxLevel) b.maxLevel = b.level;
         } else {
           b

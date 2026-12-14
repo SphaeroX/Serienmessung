@@ -202,6 +202,7 @@ class StudyRepository {
     'buffer_capacity',
     'buffer_store_us',
     'buffer_retrieve_us',
+    'buffer_min_dwell_us',
     'conveyor_capacity',
     'conveyor_transport_us',
   ];
@@ -458,6 +459,7 @@ class StudyRepository {
       ..['buffer_capacity'] = 0
       ..['buffer_store_us'] = 0
       ..['buffer_retrieve_us'] = 0
+      ..['buffer_min_dwell_us'] = 0
       ..['conveyor_capacity'] = 0
       ..['conveyor_transport_us'] = 0
       ..['group_position'] = groupId == null
@@ -637,6 +639,7 @@ class StudyRepository {
     bufferCapacity: r['buffer_capacity'] as int? ?? 0,
     bufferStoreMicros: r['buffer_store_us'] as int? ?? 0,
     bufferRetrieveMicros: r['buffer_retrieve_us'] as int? ?? 0,
+    bufferMinDwellMicros: r['buffer_min_dwell_us'] as int? ?? 0,
     conveyorCapacity: r['conveyor_capacity'] as int? ?? 0,
     conveyorTransportMicros: r['conveyor_transport_us'] as int? ?? 0,
   );

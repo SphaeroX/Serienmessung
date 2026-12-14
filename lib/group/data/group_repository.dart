@@ -455,18 +455,21 @@ class GroupRepository {
     );
   }
 
-  /// Puts a buffer before the station of study [studyId].
+  /// Puts a buffer before the station of study [studyId]. With a minimum
+  /// dwell time ([minDwellMicros] > 0) every part goes through it.
   Future<void> setBuffer(
     int studyId, {
     required int capacity,
     required int storeMicros,
     required int retrieveMicros,
+    int minDwellMicros = 0,
   }) => _db.db.update(
     'study',
     {
       'buffer_capacity': capacity,
       'buffer_store_us': storeMicros,
       'buffer_retrieve_us': retrieveMicros,
+      'buffer_min_dwell_us': minDwellMicros,
     },
     where: 'id = ?',
     whereArgs: [studyId],
@@ -503,12 +506,14 @@ class GroupRepository {
     required int capacity,
     required int storeMicros,
     required int retrieveMicros,
+    int minDwellMicros = 0,
   }) => _db.db.update(
     'study_group',
     {
       'buffer_capacity': capacity,
       'buffer_store_us': storeMicros,
       'buffer_retrieve_us': retrieveMicros,
+      'buffer_min_dwell_us': minDwellMicros,
     },
     where: 'id = ?',
     whereArgs: [groupId],
@@ -516,7 +521,12 @@ class GroupRepository {
 
   Future<void> removeAreaBuffer(int groupId) => _db.db.update(
     'study_group',
-    {'buffer_capacity': 0, 'buffer_store_us': 0, 'buffer_retrieve_us': 0},
+    {
+      'buffer_capacity': 0,
+      'buffer_store_us': 0,
+      'buffer_retrieve_us': 0,
+      'buffer_min_dwell_us': 0,
+    },
     where: 'id = ?',
     whereArgs: [groupId],
   );
@@ -549,6 +559,7 @@ class GroupRepository {
     'buffer_capacity': 0,
     'buffer_store_us': 0,
     'buffer_retrieve_us': 0,
+    'buffer_min_dwell_us': 0,
     'conveyor_capacity': 0,
     'conveyor_transport_us': 0,
   };
@@ -741,6 +752,7 @@ class GroupRepository {
     bufferCapacity: (r['buffer_capacity'] as int?) ?? 0,
     bufferStoreMicros: (r['buffer_store_us'] as int?) ?? 0,
     bufferRetrieveMicros: (r['buffer_retrieve_us'] as int?) ?? 0,
+    bufferMinDwellMicros: (r['buffer_min_dwell_us'] as int?) ?? 0,
     conveyorCapacity: (r['conveyor_capacity'] as int?) ?? 0,
     conveyorTransportMicros: (r['conveyor_transport_us'] as int?) ?? 0,
   );

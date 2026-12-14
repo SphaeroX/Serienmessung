@@ -51,16 +51,28 @@ class LineStationInput {
 }
 
 /// A buffer (intermediate storage) before a station.
+///
+/// With a minimum dwell time ([minDwellMicros] > 0, e.g. an oven) every
+/// part goes through the buffer and stays there at least that long;
+/// otherwise the buffer only stores parts on a jam.
 class LineBuffer {
   const LineBuffer({
     required this.capacity,
     required this.storeMicros,
     required this.retrieveMicros,
+    this.minDwellMicros = 0,
   });
 
   final int capacity;
   final int storeMicros;
   final int retrieveMicros;
+  final int minDwellMicros;
+
+  bool get hasMinDwell => minDwellMicros > 0;
+
+  /// Time every part spends in the buffer (0 without a dwell time).
+  int get passMicros =>
+      hasMinDwell ? storeMicros + minDwellMicros + retrieveMicros : 0;
 }
 
 /// A conveyor before a station: parts that can jam on it and the time a
@@ -429,11 +441,14 @@ class LineAnalysis {
     return LineAnalysis(
       stations: stations,
       totalTime: total,
-      // One part: its machine in every station plus the transport times.
+      // One part: its machine in every station plus the transport times
+      // and the time in buffers every part goes through.
       leadTime: [
         for (final s in stations) ...[
           ?s.leadTime,
           if (s.conveyorBefore != null) s.conveyorBefore!.transportMicros,
+          if (s.bufferBefore != null && s.bufferBefore!.hasMinDwell)
+            s.bufferBefore!.passMicros,
         ],
       ].fold<double>(0, (a, b) => a + b),
       lineCycleTime: max,

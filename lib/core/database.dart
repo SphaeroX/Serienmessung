@@ -251,6 +251,16 @@ final List<Migration> migrations = [
       'THEN cell_parts ELSE cell_machines END',
     );
   },
+  // v20: optional minimum dwell time of a buffer before a station or an
+  // area (0 = none); with one, every part goes through the buffer.
+  (db) async {
+    for (final table in ['study', 'study_group']) {
+      await db.execute(
+        'ALTER TABLE $table ADD COLUMN buffer_min_dwell_us INTEGER NOT NULL '
+        'DEFAULT 0',
+      );
+    }
+  },
 ];
 
 /// Thin wrapper around the sqflite [Database] that owns schema migrations.

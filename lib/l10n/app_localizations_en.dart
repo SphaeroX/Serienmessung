@@ -1341,6 +1341,18 @@ class AppLocalizationsEn extends AppLocalizations {
   }
 
   @override
+  String get bufferMinDwellTime => 'Min. dwell time per part (optional)';
+
+  @override
+  String get bufferMinDwellHint =>
+      'With a minimum dwell time every part goes through the buffer and stays at least that long, e.g. in an oven. Leave empty for a buffer that only stores on a jam.';
+
+  @override
+  String bufferMinDwell(String time) {
+    return 'Min. dwell $time';
+  }
+
+  @override
   String get shiftLength => 'Shift length';
 
   @override

@@ -140,19 +140,23 @@ Future<int?> showCycleTimeDialog(BuildContext context, TimeUnit unit) {
 }
 
 /// Entered buffer data; [remove] when the user removes the buffer.
+/// [minDwellMicros] is 0 without a minimum dwell time.
 typedef BufferFields = ({
   int capacity,
   int storeMicros,
   int retrieveMicros,
+  int minDwellMicros,
   bool remove,
 });
 
-/// Asks for the places and the store/retrieve times (in [unit]) of a buffer.
-/// With [existing] values the dialog edits and offers removing it.
+/// Asks for the places, the store/retrieve times and the optional minimum
+/// dwell time (in [unit]) of a buffer. With [existing] values the dialog
+/// edits and offers removing it.
 Future<BufferFields?> showBufferDialog(
   BuildContext context,
   TimeUnit unit, {
-  ({int capacity, int storeMicros, int retrieveMicros})? existing,
+  ({int capacity, int storeMicros, int retrieveMicros, int minDwellMicros})?
+  existing,
 }) {
   final l = AppLocalizations.of(context);
   String time(int micros) => formatNumber(
@@ -167,6 +171,11 @@ Future<BufferFields?> showBufferDialog(
   );
   final retrieve = TextEditingController(
     text: existing == null ? '' : time(existing.retrieveMicros),
+  );
+  final minDwell = TextEditingController(
+    text: existing == null || existing.minDwellMicros <= 0
+        ? ''
+        : time(existing.minDwellMicros),
   );
   final formKey = GlobalKey<FormState>();
   String? timeError(String? v) =>
@@ -217,6 +226,21 @@ Future<BufferFields?> showBufferDialog(
                 ),
                 validator: timeError,
               ),
+              TextFormField(
+                key: const Key('bufferMinDwellField'),
+                controller: minDwell,
+                keyboardType: const TextInputType.numberWithOptions(
+                  decimal: true,
+                ),
+                decoration: InputDecoration(
+                  labelText: '${l.bufferMinDwellTime} [$label]',
+                  helperText: l.bufferMinDwellHint,
+                  helperMaxLines: 4,
+                ),
+                // Optional: empty means no minimum dwell time.
+                validator: (v) =>
+                    (v ?? '').trim().isEmpty ? null : timeError(v),
+              ),
             ],
           ),
         ),
@@ -229,6 +253,7 @@ Future<BufferFields?> showBufferDialog(
               capacity: 0,
               storeMicros: 0,
               retrieveMicros: 0,
+              minDwellMicros: 0,
               remove: true,
             )),
             child: Text(l.removeBuffer),
@@ -242,6 +267,9 @@ Future<BufferFields?> showBufferDialog(
               capacity: int.parse(capacity.text.trim()),
               storeMicros: parseTimeInput(store.text, unit)!,
               retrieveMicros: parseTimeInput(retrieve.text, unit)!,
+              minDwellMicros: minDwell.text.trim().isEmpty
+                  ? 0
+                  : parseTimeInput(minDwell.text, unit)!,
               remove: false,
             ));
           },

@@ -1348,6 +1348,18 @@ class AppLocalizationsDe extends AppLocalizations {
   }
 
   @override
+  String get bufferMinDwellTime => 'Mindestverweilzeit je Teil (optional)';
+
+  @override
+  String get bufferMinDwellHint =>
+      'Mit Mindestverweilzeit läuft jedes Teil durch den Puffer und bleibt mindestens so lange darin, z. B. in einem Ofen. Leer lassen für einen Puffer, der nur bei Stau einlagert.';
+
+  @override
+  String bufferMinDwell(String time) {
+    return 'Mind. $time Verweilzeit';
+  }
+
+  @override
   String get shiftLength => 'Schichtlänge';
 
   @override

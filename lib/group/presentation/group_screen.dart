@@ -441,6 +441,7 @@ class _GroupScreenState extends ConsumerState<GroupScreen> {
               capacity: area.bufferCapacity,
               storeMicros: area.bufferStoreMicros,
               retrieveMicros: area.bufferRetrieveMicros,
+              minDwellMicros: area.bufferMinDwellMicros,
             )
           : null,
     );
@@ -454,6 +455,7 @@ class _GroupScreenState extends ConsumerState<GroupScreen> {
         capacity: fields.capacity,
         storeMicros: fields.storeMicros,
         retrieveMicros: fields.retrieveMicros,
+        minDwellMicros: fields.minDwellMicros,
       );
     }
     await _changed();
@@ -621,6 +623,7 @@ class _GroupScreenState extends ConsumerState<GroupScreen> {
               capacity: study.bufferCapacity,
               storeMicros: study.bufferStoreMicros,
               retrieveMicros: study.bufferRetrieveMicros,
+              minDwellMicros: study.bufferMinDwellMicros,
             )
           : null,
     );
@@ -634,6 +637,7 @@ class _GroupScreenState extends ConsumerState<GroupScreen> {
         capacity: fields.capacity,
         storeMicros: fields.storeMicros,
         retrieveMicros: fields.retrieveMicros,
+        minDwellMicros: fields.minDwellMicros,
       );
     }
     await _changed();
@@ -1055,10 +1059,14 @@ class _AreaTile extends StatelessWidget {
               leading: const Icon(Icons.inventory_2_outlined),
               title: Text(l.bufferPlaces(group.bufferCapacity)),
               subtitle: Text(
-                l.bufferTimes(
-                  t(group.bufferStoreMicros),
-                  t(group.bufferRetrieveMicros),
-                ),
+                [
+                  l.bufferTimes(
+                    t(group.bufferStoreMicros),
+                    t(group.bufferRetrieveMicros),
+                  ),
+                  if (group.bufferMinDwellMicros > 0)
+                    l.bufferMinDwell(t(group.bufferMinDwellMicros)),
+                ].join(' · '),
               ),
               trailing: const Icon(Icons.edit_outlined, size: 18),
             ),
@@ -1259,10 +1267,14 @@ class _MemberTile extends StatelessWidget {
               leading: const Icon(Icons.inventory_2_outlined),
               title: Text(l.bufferPlaces(study.bufferCapacity)),
               subtitle: Text(
-                l.bufferTimes(
-                  t(study.bufferStoreMicros),
-                  t(study.bufferRetrieveMicros),
-                ),
+                [
+                  l.bufferTimes(
+                    t(study.bufferStoreMicros),
+                    t(study.bufferRetrieveMicros),
+                  ),
+                  if (study.hasBufferMinDwell)
+                    l.bufferMinDwell(t(study.bufferMinDwellMicros)),
+                ].join(' · '),
               ),
               trailing: const Icon(Icons.edit_outlined, size: 18),
             ),

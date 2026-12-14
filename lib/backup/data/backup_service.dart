@@ -148,6 +148,7 @@ class BackupService {
         'bufferCapacity': s['buffer_capacity'],
         'bufferStore': s['buffer_store_us'],
         'bufferRetrieve': s['buffer_retrieve_us'],
+        'bufferMinDwell': s['buffer_min_dwell_us'],
         'conveyorCapacity': s['conveyor_capacity'],
         'conveyorTransport': s['conveyor_transport_us'],
         'revision': s['revision'],
@@ -209,6 +210,7 @@ class BackupService {
                 'bufferCapacity': g['buffer_capacity'],
                 'bufferStore': g['buffer_store_us'],
                 'bufferRetrieve': g['buffer_retrieve_us'],
+                'bufferMinDwell': g['buffer_min_dwell_us'],
               },
               if (g['conveyor_capacity'] != 0) ...{
                 'conveyorCapacity': g['conveyor_capacity'],
@@ -327,6 +329,7 @@ class BackupService {
                 'buffer_capacity': g['bufferCapacity'] as int? ?? 0,
                 'buffer_store_us': g['bufferStore'] as int? ?? 0,
                 'buffer_retrieve_us': g['bufferRetrieve'] as int? ?? 0,
+                'buffer_min_dwell_us': g['bufferMinDwell'] as int? ?? 0,
                 'conveyor_capacity': g['conveyorCapacity'] as int? ?? 0,
                 'conveyor_transport_us': g['conveyorTransport'] as int? ?? 0,
               },
@@ -364,6 +367,7 @@ class BackupService {
             'buffer_capacity': s['bufferCapacity'] as int? ?? 0,
             'buffer_store_us': s['bufferStore'] as int? ?? 0,
             'buffer_retrieve_us': s['bufferRetrieve'] as int? ?? 0,
+            'buffer_min_dwell_us': s['bufferMinDwell'] as int? ?? 0,
             'conveyor_capacity': s['conveyorCapacity'] as int? ?? 0,
             'conveyor_transport_us': s['conveyorTransport'] as int? ?? 0,
           },
@@ -539,6 +543,7 @@ class BackupService {
       'bufferCapacity',
       'bufferStore',
       'bufferRetrieve',
+      'bufferMinDwell',
       'conveyorCapacity',
       'conveyorTransport',
     ];
@@ -641,6 +646,7 @@ class BackupService {
         'bufferCapacity',
         'bufferStore',
         'bufferRetrieve',
+        'bufferMinDwell',
         'conveyorCapacity',
         'conveyorTransport',
       ]) {
