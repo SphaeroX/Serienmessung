@@ -215,6 +215,29 @@
   </div>
 </section>
 
+<!-- Sample report -->
+<section id="report">
+  <div class="wrap split report-split">
+    <div class="reveal">
+      <div class="kicker" data-i18n="rep.kicker">Reports</div>
+      <div class="section-head" style="margin-bottom:0">
+        <h2 data-i18n="rep.title">A report you can hand over</h2>
+        <p data-i18n="rep.lead">One tap exports the whole line as a PDF: cover with key figures and a clickable table of contents, line analysis, failure risk, overview and every study with its steps, cycles and the change since the last revision.</p>
+      </div>
+      <ul class="ticks">
+        <li><svg><use href="#i-check-circle"/></svg><span data-i18n="rep.1"><strong>PDF, Excel and CSV:</strong> per study or for a whole line, plant or area.</span></li>
+        <li><svg><use href="#i-check-circle"/></svg><span data-i18n="rep.2"><strong>Linked:</strong> the table of contents and PDF bookmarks jump straight to each station.</span></li>
+      </ul>
+      <p class="report-cta"><a class="btn btn-ghost" id="reportLink" href="screenshots/en/report.pdf" target="_blank" rel="noopener"><svg><use href="#i-file"/></svg><span data-i18n="rep.open">Open the sample report (PDF)</span></a></p>
+    </div>
+    <div class="visual reveal report-pages">
+      <img class="page" data-page="1" src="screenshots/en/report-1.png" width="910" height="1286" alt="Report cover with key figures and contents" data-i18n-alt="alt.rep1" loading="lazy">
+      <img class="page" data-page="2" src="screenshots/en/report-2.png" width="910" height="1286" alt="Line analysis page of the report" data-i18n-alt="alt.rep2" loading="lazy">
+      <img class="page" data-page="6" src="screenshots/en/report-6.png" width="910" height="1286" alt="Study page with steps, cycles and revision comparison" data-i18n-alt="alt.rep3" loading="lazy">
+    </div>
+  </div>
+</section>
+
 <!-- Privacy -->
 <section>
   <div class="wrap">
@@ -339,6 +362,15 @@
     "line.4": "<strong>Puffer &amp; Simulation:</strong> eine Schicht oder 24 Stunden durchspielen, Maschinenausfälle einbauen und die verlorenen Teile mit und ohne Puffer sehen.",
     "line.5": "<strong>Maschinen und Lader:</strong> Maschinen, die sich die Teile teilen, bedient von Ladern, die jedes Teil anfassen – Taktzeit der Station, Engpass und wie viele Maschinen sich wirklich lohnen.",
     "line.6": "<strong>Bereiche für große Anlagen:</strong> eine Anlage in Bereiche aufteilen, jeden für sich messen (auch auf verschiedenen Handys) und die ganze Anlage mit ihrem Engpass-Bereich sehen.",
+    "rep.kicker": "Berichte",
+    "rep.title": "Ein Bericht, den man weitergeben kann",
+    "rep.lead": "Mit einem Tipp wird die ganze Linie als PDF exportiert: Deckblatt mit Kennzahlen und klickbarem Inhaltsverzeichnis, Linienbetrachtung, Ausfallrisiko, Übersicht und jede Studie mit Schritten, Zyklen und der Abweichung zur letzten Revision.",
+    "rep.1": "<strong>PDF, Excel und CSV:</strong> pro Studie oder für eine ganze Linie, Anlage oder einen Bereich.",
+    "rep.2": "<strong>Verlinkt:</strong> Inhaltsverzeichnis und PDF-Lesezeichen springen direkt zu jeder Station.",
+    "rep.open": "Beispielbericht öffnen (PDF)",
+    "alt.rep1": "Deckblatt des Berichts mit Kennzahlen und Inhalt",
+    "alt.rep2": "Seite Linienbetrachtung aus dem Bericht",
+    "alt.rep3": "Studienseite mit Schritten, Zyklen und Revisionsvergleich",
     "shots.kicker": "Screenshots",
     "shots.title": "Ein Blick in die App",
     "shots.prev": "Zurück",
@@ -395,6 +427,10 @@
     document.querySelectorAll("img.shot").forEach(function (img) {
       img.src = "screenshots/" + lang + "/" + img.dataset.shot + ".png";
     });
+    document.querySelectorAll("img.page").forEach(function (img) {
+      img.src = "screenshots/" + lang + "/report-" + img.dataset.page + ".png";
+    });
+    document.getElementById("reportLink").href = "screenshots/" + lang + "/report.pdf";
     gallery.querySelectorAll("figure").forEach(function (fig, i) {
       var s = SHOTS[i], de = lang === "de";
       fig.querySelector("figcaption span").textContent = de ? s[3] : s[1];

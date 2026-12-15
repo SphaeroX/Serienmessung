@@ -15,6 +15,7 @@ import 'package:cyclescope/core/providers.dart';
 import 'package:cyclescope/core/time_format.dart';
 import 'package:cyclescope/demo/data/demo_data_service.dart';
 import 'package:cyclescope/demo/presentation/demo_data_tile.dart';
+import 'package:cyclescope/export/presentation/export_menu.dart';
 import 'package:cyclescope/group/data/group_repository.dart';
 import 'package:cyclescope/group/data/machine_service.dart';
 import 'package:cyclescope/group/data/special_cycle_repository.dart';
@@ -44,6 +45,7 @@ import 'package:flutter_test/flutter_test.dart';
 
 import '../fakes/fake_clock.dart';
 import '../fakes/fake_platform.dart';
+import '../export/export_menu_test.dart' show FakeFileSharer;
 import '../fakes/fake_video.dart';
 import '../helpers.dart';
 
@@ -475,6 +477,35 @@ void main() {
       await tester.tap(find.byKey(const Key('runSimulation')));
       await settle(tester);
       await shot(tester, lang, '11_simulation');
+
+      // The complete PDF report of the line, as the share menu exports it,
+      // for the sample report on the website (`report.pdf`).
+      final sharer = FakeFileSharer();
+      final exportDir = (await tester.runAsync(
+        () => Directory.systemTemp.createTemp('cyclescope_report'),
+      ))!;
+      // New overrides need a new ProviderScope.
+      await tester.pumpWidget(const SizedBox());
+      await show(
+        tester,
+        lang,
+        GroupScreen(groupId: lineId),
+        extra: [
+          fileSharerProvider.overrideWithValue(sharer),
+          exportDirectoryProvider.overrideWithValue(() async => exportDir),
+        ],
+      );
+      await settle(tester);
+      await tester.tap(find.byKey(const Key('groupExportButton')));
+      await tester.pumpAndSettle();
+      await tester.tap(find.byKey(const Key('groupReportPdf')));
+      await tester.pump();
+      await settleUntil(tester, () => sharer.shared.isNotEmpty);
+      await tester.runAsync(() async {
+        File(sharer.shared.single.$1).copySync('screenshots/$lang/report.pdf');
+        await exportDir.delete(recursive: true);
+      });
+      await tester.pumpWidget(const SizedBox());
 
       await show(
         tester,

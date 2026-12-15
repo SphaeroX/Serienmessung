@@ -272,6 +272,27 @@ section { padding: 88px 0; }
   .split { grid-template-columns: 1fr; gap: 40px; }
 }
 
+/* ---------- Sample report ---------- */
+
+.report-split { grid-template-columns: .9fr 1.1fr; }
+.report-split .visual { order: -1; }
+.report-cta { margin-top: 28px; }
+.split .report-pages { position: relative; display: grid; place-items: center; padding: 24px 0; }
+.report-pages .page {
+  grid-area: 1 / 1; width: min(260px, 46%); height: auto; display: block;
+  border-radius: 6px; background: #fff;
+  box-shadow: var(--shadow), 0 0 0 1px rgb(0 0 0 / 8%);
+  transition: transform .3s ease;
+}
+.report-pages .page:nth-child(1) { transform: translateX(-55%) rotate(-6deg); z-index: 1; }
+.report-pages .page:nth-child(2) { transform: translateY(4%); z-index: 3; }
+.report-pages .page:nth-child(3) { transform: translateX(55%) rotate(6deg); z-index: 2; }
+@media (max-width: 860px) {
+  .report-split { grid-template-columns: 1fr; }
+  .report-split .visual { order: 0; }
+  .report-pages .page { width: 40%; }
+}
+
 /* ---------- Privacy band ---------- */
 
 .privacy-band {

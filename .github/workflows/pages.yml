@@ -39,6 +39,18 @@ jobs:
           cp assets/branding/app_icon_512.png site/icon.png
           mkdir -p site/screenshots
           cp -r screenshots/en screenshots/de site/screenshots/
+      # Pages of the sample report as images (cover, line analysis, a study).
+      - name: Render report pages
+        run: |
+          sudo apt-get update && sudo apt-get install -y poppler-utils
+          for lang in en de; do
+            # Not there until the Screenshots workflow has rendered it once.
+            [ -f screenshots/$lang/report.pdf ] || continue
+            for page in 1 2 6; do
+              pdftoppm -png -r 110 -f $page -l $page -singlefile \
+                screenshots/$lang/report.pdf site/screenshots/$lang/report-$page
+            done
+          done
       - uses: actions/configure-pages@v5
       - uses: actions/upload-pages-artifact@v3
         with:
