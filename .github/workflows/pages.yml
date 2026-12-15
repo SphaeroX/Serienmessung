@@ -51,6 +51,13 @@ jobs:
                 screenshots/$lang/report.pdf site/screenshots/$lang/report-$page
             done
           done
+      # Browsers may cache the stylesheets for 10 minutes: a version per
+      # deploy keeps new HTML from being shown with an old stylesheet.
+      - name: Version the stylesheets
+        run: |
+          sed -i "s|href=\"landing.css\"|href=\"landing.css?v=${GITHUB_SHA::8}\"|" site/index.html
+          sed -i "s|href=\"../style.css\"|href=\"../style.css?v=${GITHUB_SHA::8}\"|" site/privacy/index.html
+          grep -q "landing.css?v=" site/index.html
       - uses: actions/configure-pages@v5
       - uses: actions/upload-pages-artifact@v3
         with:
