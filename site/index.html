@@ -36,6 +36,8 @@
     <symbol id="i-edit" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 20h4L19 9l-4-4L4 16z"/><path d="M13.5 6.5l4 4"/></g></symbol>
     <symbol id="i-history" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3.5 12a8.5 8.5 0 1 0 2.5-6"/><path d="M3.5 4v4.5H8"/><path d="M12 7.5V12l3 2"/></g></symbol>
     <symbol id="i-file" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"><path d="M6 2.5h8l5 5v14H6z"/><path d="M14 2.5v5h5M9 13h7M9 17h7"/></g></symbol>
+    <symbol id="i-mic" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="2.5" width="6" height="11.5" rx="3"/><path d="M5.5 11a6.5 6.5 0 0 0 13 0M12 17.5v4"/></g></symbol>
+    <symbol id="i-spark" viewBox="0 0 24 24"><path fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" d="M12 3l2 5.5L19.5 10.5 14 12.5 12 18l-2-5.5L4.5 10.5 10 8.5zM18.5 16l.8 2.2 2.2.8-2.2.8-.8 2.2-.8-2.2-2.2-.8 2.2-.8z"/></symbol>
     <symbol id="i-left" viewBox="0 0 24 24"><path fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" d="M15 5l-7 7 7 7"/></symbol>
     <symbol id="i-right" viewBox="0 0 24 24"><path fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" d="M9 5l7 7-7 7"/></symbol>
     <symbol id="i-x" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="12" r="9.5"/><path d="M8.5 8.5l7 7M15.5 8.5l-7 7"/></g></symbol>
@@ -238,6 +240,43 @@
   </div>
 </section>
 
+<!-- AI setup (MCP) -->
+<section class="alt" id="ai">
+  <div class="wrap split ai-split">
+    <div class="reveal">
+      <div class="kicker" data-i18n="ai.kicker">AI setup (MCP)</div>
+      <div class="section-head" style="margin-bottom:0">
+        <h2 data-i18n="ai.title">Describe your plant – let Claude set it up</h2>
+        <p data-i18n="ai.lead">CycleScope has a built-in MCP server. Walk through the plant and note how it is built – dictated or written down. Back at the desk, an AI agent such as Claude creates the line for you, so you can go straight to measuring.</p>
+      </div>
+      <ol class="ai-steps">
+        <li><strong data-i18n="ai.1.t">Take notes</strong><span data-i18n="ai.1.d">Stations, parallel machines, buffers, conveyors and the work steps – on a voice recorder or on paper.</span></li>
+        <li><strong data-i18n="ai.2.t">Switch on the server</strong><span data-i18n="ai.2.d">Open CycleScope and turn on “Local MCP server” in the settings.</span></li>
+        <li><strong data-i18n="ai.3.t">Connect Claude</strong><span data-i18n="ai.3.d">Copy the ready-made <code>claude mcp add</code> command and hand over your notes.</span></li>
+        <li><strong data-i18n="ai.4.t">Measure</strong><span data-i18n="ai.4.d">Groups, stations and studies with their steps are in the app – start the time study.</span></li>
+      </ol>
+      <p class="ai-note" data-i18n="ai.note">Android only. The server runs only while the app is open, stays in your local network and needs an access token – no cloud involved.</p>
+    </div>
+    <div class="visual reveal ai-visual" aria-hidden="true">
+      <div class="ai-card notes">
+        <div class="ai-card-head"><svg><use href="#i-mic"/></svg><span data-i18n="ai.v.notes">My notes</span></div>
+        <p data-i18n="ai.v.text">“Assembly line 3: saw, two milling centres side by side, washer, then assembly with four steps – grab housing, insert seal, screw on cover, visual check. Three test benches in parallel with a 40-place buffer in front, then packing.”</p>
+      </div>
+      <div class="ai-card prompt">
+        <div class="ai-card-head"><svg><use href="#i-spark"/></svg><span>Claude</span></div>
+        <p data-i18n="ai.v.prompt">Set up this line in CycleScope.</p>
+      </div>
+      <div class="ai-card result">
+        <ul>
+          <li><svg><use href="#i-check"/></svg><span data-i18n="ai.v.r1">Group “Assembly line 3” with 6 stations</span></li>
+          <li><svg><use href="#i-check"/></svg><span data-i18n="ai.v.r2">Time study “Assembly” with 4 steps</span></li>
+          <li><svg><use href="#i-check"/></svg><span data-i18n="ai.v.r3">3 parallel test benches, buffer with 40 places</span></li>
+        </ul>
+      </div>
+    </div>
+  </div>
+</section>
+
 <!-- Privacy -->
 <section>
   <div class="wrap">
@@ -362,6 +401,24 @@
     "line.4": "<strong>Puffer &amp; Simulation:</strong> eine Schicht oder 24 Stunden durchspielen, Maschinenausfälle einbauen und die verlorenen Teile mit und ohne Puffer sehen.",
     "line.5": "<strong>Maschinen und Lader:</strong> Maschinen, die sich die Teile teilen, bedient von Ladern, die jedes Teil anfassen – Taktzeit der Station, Engpass und wie viele Maschinen sich wirklich lohnen.",
     "line.6": "<strong>Bereiche für große Anlagen:</strong> eine Anlage in Bereiche aufteilen, jeden für sich messen (auch auf verschiedenen Handys) und die ganze Anlage mit ihrem Engpass-Bereich sehen.",
+    "ai.kicker": "KI-Einrichtung (MCP)",
+    "ai.title": "Anlage beschreiben – Claude richtet sie ein",
+    "ai.lead": "CycleScope hat einen eingebauten MCP-Server. Geh durch die Anlage und notiere, wie sie aufgebaut ist – diktiert oder schriftlich. Zurück am Schreibtisch legt ein KI-Agent wie Claude die Linie für dich an, und du kannst direkt mit der Zeitmessung weitermachen.",
+    "ai.1.t": "Notizen machen",
+    "ai.1.d": "Stationen, parallele Maschinen, Puffer, Bänder und die Arbeitsschritte – mit dem Diktiergerät oder auf Papier.",
+    "ai.2.t": "Server einschalten",
+    "ai.2.d": "CycleScope öffnen und in den Einstellungen „Lokaler MCP-Server“ einschalten.",
+    "ai.3.t": "Claude verbinden",
+    "ai.3.d": "Den fertigen Befehl <code>claude mcp add</code> kopieren und die Notizen übergeben.",
+    "ai.4.t": "Messen",
+    "ai.4.d": "Gruppen, Stationen und Studien mit ihren Schritten sind in der App – Zeitaufnahme starten.",
+    "ai.note": "Nur Android. Der Server läuft nur, solange die App geöffnet ist, bleibt im lokalen Netzwerk und braucht einen Zugriffstoken – ohne Cloud.",
+    "ai.v.notes": "Meine Notizen",
+    "ai.v.text": "„Montagelinie 3: Säge, zwei Bearbeitungszentren nebeneinander, Waschanlage, dann Montage mit vier Schritten – Gehäuse greifen, Dichtung einlegen, Deckel verschrauben, Sichtprüfung. Drei Prüfstände parallel mit Puffer für 40 Teile davor, dann Packplatz.“",
+    "ai.v.prompt": "Richte diese Linie in CycleScope ein.",
+    "ai.v.r1": "Gruppe „Montagelinie 3“ mit 6 Stationen",
+    "ai.v.r2": "Zeitstudie „Montage“ mit 4 Schritten",
+    "ai.v.r3": "3 parallele Prüfstände, Puffer mit 40 Plätzen",
     "rep.kicker": "Berichte",
     "rep.title": "Ein Bericht, den man weitergeben kann",
     "rep.lead": "Mit einem Tipp wird die ganze Linie als PDF exportiert: Deckblatt mit Kennzahlen und klickbarem Inhaltsverzeichnis, Linienbetrachtung, Ausfallrisiko, Übersicht und jede Studie mit Schritten, Zyklen und der Abweichung zur letzten Revision.",

@@ -293,6 +293,34 @@ section { padding: 88px 0; }
   .report-pages .page { width: 40%; }
 }
 
+/* ---------- AI setup (MCP) ---------- */
+
+.ai-steps { list-style: none; counter-reset: ai; padding: 0; margin: 28px 0 0; display: grid; gap: 16px; }
+.ai-steps li { display: grid; grid-template-columns: 36px 1fr; column-gap: 14px; color: var(--muted); }
+.ai-steps li::before {
+  counter-increment: ai; content: counter(ai);
+  grid-row: span 2; width: 32px; height: 32px; border-radius: 50%;
+  display: grid; place-items: center; font-weight: 700; font-size: .95rem;
+  background: var(--accent-soft); color: var(--accent-strong);
+}
+.ai-steps strong { color: var(--text); }
+.ai-steps code, .ai-note code { font-family: var(--mono); font-size: .88em; padding: 1px 5px; border-radius: 6px; background: var(--surface-2); color: var(--text); }
+.ai-note { margin-top: 22px; font-size: .9rem; color: var(--muted); }
+
+.split .ai-visual { display: grid; gap: 14px; justify-content: stretch; max-width: 440px; justify-self: center; width: 100%; }
+.ai-card { background: var(--surface); border: 1px solid var(--line); border-radius: 18px; padding: 16px 18px; box-shadow: var(--shadow); }
+.ai-card p { margin: 0; }
+.ai-card-head { display: flex; align-items: center; gap: 8px; font-size: .8rem; font-weight: 700; letter-spacing: .06em; text-transform: uppercase; color: var(--accent); margin-bottom: 8px; }
+.ai-card-head svg { width: 18px; height: 18px; }
+.ai-card.notes { transform: rotate(-1.5deg); background: #fff8e6; border-color: #f1e2b8; color: #3d3420; }
+.ai-card.notes .ai-card-head { color: #a3761c; }
+.ai-card.notes p { font-size: .95rem; line-height: 1.5; }
+.ai-card.prompt { margin-left: 22%; border-color: var(--accent); }
+.ai-card.prompt p { font-weight: 600; }
+.ai-card.result ul { list-style: none; margin: 0; padding: 0; display: grid; gap: 8px; }
+.ai-card.result li { display: flex; gap: 10px; align-items: flex-start; font-size: .95rem; }
+.ai-card.result svg { width: 20px; height: 20px; color: var(--accent); flex: none; margin-top: 1px; }
+
 /* ---------- Privacy band ---------- */
 
 .privacy-band {
