@@ -1,3 +1,5 @@
+import 'dart:convert';
+
 import 'package:flutter_test/flutter_test.dart';
 import 'package:cyclescope/mcp/domain/mcp_server_core.dart';
 
@@ -182,4 +184,64 @@ void main() {
       expect((notAMap!['error'] as Map)['code'], -32600);
     },
   );
+  group('error codes', () {
+    Future<Map<String, dynamic>> errorOf(McpTool tool) async {
+      final coded = McpServerCore(
+        serverName: 'x',
+        serverVersion: '1',
+        tools: [tool],
+      );
+      final response = await coded.handle(
+        request('tools/call', {'name': tool.name}),
+      );
+      final result = response!['result'] as Map<String, dynamic>;
+      expect(result['isError'], isTrue);
+      final text = ((result['content'] as List).single as Map)['text'];
+      return json.decode(text as String) as Map<String, dynamic>;
+    }
+
+    test('a tool error with a code answers {error: {code, message}}', () async {
+      final error = await errorOf(
+        McpTool(
+          name: 'missing_widget',
+          description: 'Fails with a code.',
+          inputSchema: const {'type': 'object'},
+          run: (_) async => throw const McpToolException(
+            'No widget with id 3',
+            code: McpErrorCode.notFound,
+          ),
+        ),
+      );
+      expect(error, {
+        'error': {'code': 'not_found', 'message': 'No widget with id 3'},
+      });
+    });
+
+    test('an unexpected exception answers the code internal', () async {
+      final error = await errorOf(
+        McpTool(
+          name: 'crashes',
+          description: 'Throws.',
+          inputSchema: const {'type': 'object'},
+          run: (_) async => throw StateError('boom'),
+        ),
+      );
+      expect((error['error'] as Map)['code'], 'internal');
+      expect((error['error'] as Map)['message'], contains('boom'));
+    });
+
+    test('every code has its snake_case wire name', () {
+      expect(
+        {for (final c in McpErrorCode.values) c.wire},
+        {
+          'invalid_input',
+          'not_found',
+          'invalid_state',
+          'needs_confirmation',
+          'unavailable',
+          'internal',
+        },
+      );
+    });
+  });
 }

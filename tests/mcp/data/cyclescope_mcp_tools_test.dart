@@ -3,6 +3,7 @@ import 'dart:convert';
 import 'package:cyclescope/core/database.dart';
 import 'package:cyclescope/group/data/group_repository.dart';
 import 'package:cyclescope/mcp/data/cyclescope_mcp_tools.dart';
+import 'package:cyclescope/mcp/domain/mcp_guides.dart';
 import 'package:cyclescope/mcp/domain/mcp_server_core.dart';
 import 'package:cyclescope/recording/data/run_state_repository.dart';
 import 'package:cyclescope/study/data/study_repository.dart';
@@ -422,5 +423,305 @@ void main() {
         contains('count'),
       );
     });
+  });
+  group('error codes', () {
+    Future<String?> code(String name, Map<String, dynamic> args) async {
+      try {
+        await tools[name]!.run(args);
+      } on McpToolException catch (e) {
+        return e.code?.wire;
+      }
+      fail('$name did not fail');
+    }
+
+    Future<int> recordingStudy() async {
+      final id =
+          (await call('create_study', {'name': 'R', 'mode': 'simple'}))['id']
+              as int;
+      await db.db.insert('run_state', {
+        'study_id': id,
+        'snapshot': '{}',
+        'saved_clock_us': 0,
+        'saved_at': 0,
+      });
+      return id;
+    }
+
+    test('an unknown id is not_found', () async {
+      expect(await code('get_study', {'id': 999}), 'not_found');
+      expect(await code('get_group', {'id': 999}), 'not_found');
+    });
+
+    test('arguments that do not fit are invalid_input', () async {
+      expect(
+        await code('create_study', {'name': 'A', 'mode': 'nope'}),
+        'invalid_input',
+      );
+      expect(await code('create_study', {'mode': 'simple'}), 'invalid_input');
+      expect(
+        await code('create_study', {'name': 'A', 'mode': 'timeStudy'}),
+        'invalid_input',
+      );
+    });
+
+    test('a video study is unavailable over MCP', () async {
+      expect(
+        await code('create_study', {'name': 'V', 'mode': 'video'}),
+        'unavailable',
+      );
+    });
+
+    test('a recording study is invalid_state', () async {
+      final id = await recordingStudy();
+      expect(await code('delete_study', {'id': id}), 'invalid_state');
+    });
+
+    test('deleting recorded times needs_confirmation', () async {
+      final id =
+          (await call('create_study', {'name': 'A', 'mode': 'simple'}))['id']
+              as int;
+      await db.db.insert('measurement', {
+        'study_id': id,
+        'cycle': 1,
+        'kind': 'normal',
+        'start_us': 0,
+        'end_us': 1000000,
+        'duration_us': 1000000,
+      });
+      expect(
+        await code('change_study_mode', {
+          'id': id,
+          'mode': 'timeStudy',
+          'steps': ['X'],
+        }),
+        'needs_confirmation',
+      );
+    });
+
+    test('a station field of a study in no group is invalid_state', () async {
+      final id =
+          (await call('create_study', {'name': 'A', 'mode': 'simple'}))['id']
+              as int;
+      expect(
+        await code('set_station', {'studyId': id, 'parallel': true}),
+        'invalid_state',
+      );
+      expect(
+        await code('set_buffer', {'studyId': id, 'capacity': 2}),
+        'invalid_state',
+      );
+    });
+
+    test('every refusal carries a code', () async {
+      final id =
+          (await call('create_study', {'name': 'A', 'mode': 'simple'}))['id']
+              as int;
+      final g = (await call('create_group', {'name': 'L'}))['id'] as int;
+      final refusals = <String, Map<String, dynamic>>{
+        'set_steps': {
+          'studyId': id,
+          'steps': ['X'],
+        },
+        'move_study': {'studyId': id},
+        'move_group': {'groupId': g},
+        'reorder_group': {'groupId': g, 'members': 3},
+        'set_conveyor': {'capacity': 1},
+        'set_station': {'studyId': id, 'count': 0},
+        'update_study': {'id': id, 'name': ' '},
+        'list_studies': {'groupId': 'x'},
+      };
+      for (final MapEntry(:key, :value) in refusals.entries) {
+        expect(await code(key, value), isNotNull, reason: key);
+      }
+    });
+  });
+  group('knowledge layers', () {
+    late McpGuideLibrary library;
+    late Map<String, McpTool> withGuides;
+
+    McpGuide guide(String id, String text) =>
+        McpGuide(id: id, title: id, when: 'For $id.', text: () async => text);
+
+    setUp(() {
+      library = McpGuideLibrary([
+        guide(
+          'lines',
+          '# Lines\n\n## 2. Stations\n\nS.\n\n'
+              '## 3. Buffers and conveyors\n\nB.',
+        ),
+        guide(
+          'studies',
+          '# Studies\n\n## 2. Naming steps\n\nN.\n\n'
+              '## 4. Changing a study\n\nC.',
+        ),
+      ]);
+      withGuides = {
+        for (final t in buildCycleScopeMcpTools(
+          studies: studies,
+          groups: groups,
+          runStates: RunStateRepository(db),
+          now: () => DateTime(2026, 12, 10, 8),
+          onDataChanged: () async => changes++,
+          guides: library,
+        ))
+          t.name: t,
+      };
+    });
+
+    Future<dynamic> run(String name, [Map<String, dynamic> args = const {}]) =>
+        withGuides[name]!.run(args).then(json.decode);
+
+    test('the server has guide_read, session_state and cyclescope_batch', () {
+      expect(
+        withGuides.keys,
+        containsAll(['guide_read', 'session_state', 'cyclescope_batch']),
+      );
+      for (final t in withGuides.values) {
+        expect(t.description, isNotEmpty, reason: t.name);
+        expect(t.inputSchema['type'], 'object', reason: t.name);
+      }
+    });
+
+    test('session_state of an empty app says to read a guide first', () async {
+      final state = await run('session_state') as Map<String, dynamic>;
+      expect(state['studies'], {
+        'count': 0,
+        'byMode': <String, dynamic>{},
+        'ungrouped': 0,
+        'recording': <dynamic>[],
+      });
+      expect(state['lines'], <dynamic>[]);
+      expect(state['guides'], {
+        'available': ['lines', 'studies'],
+        'read': <dynamic>[],
+      });
+      expect(state['guide'], contains('guide_read'));
+      expect(state['units'], contains('seconds'));
+      expect(changes, 0);
+    });
+
+    test('session_state counts studies, lines and recordings', () async {
+      final line = (await run('create_group', {'name': 'Line 1'}))['id'];
+      final area = (await run('create_group', {
+        'name': 'Paint',
+        'parentId': line,
+      }))['id'];
+      await run('create_study', {
+        'name': 'Press',
+        'mode': 'timeStudy',
+        'steps': ['Load', 'Press'],
+        'groupId': line,
+      });
+      await run('create_study', {
+        'name': 'Oven',
+        'mode': 'simple',
+        'groupId': area,
+      });
+      final loose =
+          (await run('create_study', {
+                'name': 'Setup',
+                'mode': 'stepTimer',
+                'steps': ['A'],
+              }))['id']
+              as int;
+      await db.db.insert('run_state', {
+        'study_id': loose,
+        'snapshot': '{}',
+        'saved_clock_us': 0,
+        'saved_at': 0,
+      });
+
+      final state = await run('session_state') as Map<String, dynamic>;
+      expect(state['studies'], {
+        'count': 3,
+        'byMode': {'timeStudy': 1, 'simple': 1, 'stepTimer': 1},
+        'ungrouped': 1,
+        'recording': [
+          {'id': loose, 'name': 'Setup'},
+        ],
+      });
+      expect(state['lines'], [
+        {
+          'id': line,
+          'name': 'Line 1',
+          'studyCount': 1,
+          'areaCount': 1,
+          'totalStudyCount': 2,
+        },
+      ]);
+    });
+
+    test('session_state stops asking once a guide was read', () async {
+      await run('guide_read', {'topic': 'studies'});
+      final state = await run('session_state') as Map<String, dynamic>;
+      expect(state.containsKey('guide'), isFalse);
+      expect((state['guides'] as Map)['read'], ['studies']);
+    });
+
+    test('a gated tool reminds of its guide section once', () async {
+      final line = (await run('create_group', {'name': 'L'}))['id'];
+      final s = (await run('create_study', {
+        'name': 'A',
+        'mode': 'simple',
+        'groupId': line,
+      }))['id'];
+      final first = await run('set_station', {'studyId': s, 'count': 2});
+      expect(
+        first['guide'],
+        contains('guide_read { topic: "lines", section: "Stations" }'),
+      );
+      expect(first['count'], 2);
+      final second = await run('set_station', {'studyId': s, 'count': 3});
+      expect((second as Map).containsKey('guide'), isFalse);
+    });
+
+    test('a gated tool says nothing once its section was read', () async {
+      await run('guide_read', {
+        'topic': 'lines',
+        'section': 'Buffers and conveyors',
+      });
+      final line = (await run('create_group', {'name': 'L'}))['id'];
+      final s = (await run('create_study', {
+        'name': 'A',
+        'mode': 'simple',
+        'groupId': line,
+      }))['id'];
+      final answer = await run('set_buffer', {'studyId': s, 'capacity': 4});
+      expect((answer as Map).containsKey('guide'), isFalse);
+    });
+
+    test('cyclescope_batch runs the CycleScope tools in order', () async {
+      final answer = await run('cyclescope_batch', {
+        'calls': [
+          {
+            'tool': 'create_study',
+            'arguments': {'name': 'M1', 'mode': 'simple'},
+          },
+          {
+            'tool': 'create_study',
+            'arguments': {'name': 'M2', 'mode': 'simple'},
+          },
+          {'tool': 'list_studies'},
+        ],
+      });
+      final results = answer['results'] as List;
+      expect([for (final r in results) r['ok']], [true, true, true]);
+      expect([
+        for (final s in results[2]['result'] as List) s['name'],
+      ], unorderedEquals(['M1', 'M2']));
+    });
+  });
+  test('the instructions give the order of work and the error codes', () {
+    const text = cycleScopeMcpInstructions;
+    final guideAt = text.indexOf('guide_read');
+    final stateAt = text.indexOf('session_state');
+    expect(guideAt, greaterThan(0));
+    expect(stateAt, greaterThan(0));
+    expect(text, contains('cyclescope_batch'));
+    for (final code in McpErrorCode.values) {
+      expect(text, contains(code.wire), reason: code.wire);
+    }
+    expect(text, contains('seconds'));
+    expect(text.length, lessThan(2500));
   });
 }

@@ -8,34 +8,68 @@ import '../../recording/data/run_state_repository.dart';
 import '../../study/data/study_repository.dart';
 import '../../study/domain/step_text_sync.dart';
 import '../../study/domain/study.dart';
+import '../domain/mcp_batch.dart';
+import '../domain/mcp_guides.dart';
 import '../domain/mcp_server_core.dart';
+import 'cyclescope_guides.dart';
 
-/// What the server tells a client in `initialize`: the data model in a few
-/// lines, so an agent can build studies and lines without guessing.
+/// What the server tells a client in `initialize`: the order of work and
+/// the ground rules. The domain knowledge (modes, steps, stations, buffers)
+/// is in the guides `guide_read` serves, written for this app version.
 const String cycleScopeMcpInstructions = '''
-CycleScope is a time and motion study app (REFA/MTM) on the user's phone. These tools read and change its local studies and groups.
+These tools drive CycleScope, a time and motion study app (REFA/MTM) on the user's phone: they set up studies, their work steps and production lines. Every change shows in the app at once. Times are only measured in the app, live or from a video; these tools never record or edit times.
 
-Studies have a mode:
-- "simple": a stopwatch with laps, no steps (the user may call it a normal or general measurement).
-- "timeStudy": a fixed sequence of work steps measured cycle by cycle (detailed study).
-- "stepTimer": steps tapped in any order, time per step.
-- "video": only listed; video studies are created in the app because they need a video file.
-Times are measured live in the app; these tools set up studies, steps and lines, they do not record times.
+Before a task's first step, read its guide with guide_read: how to set up a study (studies) or model a line (lines), written for this app version. guide_read with no topic lists the guides and their sections. Sections kept for later name the moment to read them; read them then.
 
-Groups are lines of machines (e.g. a production line). Their members are studies and areas (groups inside a group, for large plants), in order. Consecutive studies form one station unless they are marked "parallel" (works next to the member before it, e.g. a second identical machine). In a station with several members, "coupled" marks a member that handles every part (a loader or handling robot) instead of sharing the parts; "count" (1-99) is the number of equal machines, or parts per cycle for a coupled member. A buffer (places, store and retrieve seconds, optional minimum dwell seconds: with one every part goes through the buffer, e.g. an oven; without one it only stores parts on a jam) and a conveyor (places, transport seconds) can stand before a station (studyId of its first member) or before an area (areaId).
+Read session_state before acting and after: it counts the studies and lines, names the studies recording right now (leave those alone) and says which guides you have read. Ids come from list_studies, list_groups and get_group. Durations are seconds in every argument and answer.
 
-Durations are seconds. Ids come from list_studies, list_groups and get_group. Every change is visible in the app at once.''';
+A refused call answers {"error": {"code", "message"}}; the message says what to correct. invalid_input: fix the arguments and call again. not_found: read the lists again. invalid_state: the call does not fit the data as it stands. needs_confirmation: it would delete recorded times; ask the user and only then call again with the confirming argument. unavailable: only the app can do it (video studies). internal: a fault of the app; do not retry in a loop.
+
+cyclescope_batch runs several tools in one call, in order (creating every machine of a line, say), and stops at the first refused call unless continueOnError is true.''';
 
 /// The tools of the CycleScope MCP server. [onDataChanged] runs after
-/// every successful change so the app reloads its lists.
+/// every successful change so the app reloads its lists. [guides] are the
+/// guides `guide_read` serves and the record of what was read (the app's
+/// own, from its assets, by default); the tools named in
+/// [cycleScopeGuideGates] remind of their guide section while it is unread.
 List<McpTool> buildCycleScopeMcpTools({
   required StudyRepository studies,
   required GroupRepository groups,
   required RunStateRepository runStates,
   required DateTime Function() now,
   required Future<void> Function() onDataChanged,
+  McpGuideLibrary? guides,
 }) {
-  final t = _Tools(studies, groups, runStates, now, onDataChanged);
+  final library = guides ?? cycleScopeGuideLibrary();
+  final t = _Tools(studies, groups, runStates, now, onDataChanged, library);
+  final tools = [
+    McpTool(
+      name: 'session_state',
+      description:
+          'What the app holds now: the number of studies by mode, the '
+          'studies in no group, the studies recording right now (leave '
+          'those alone), the lines (top-level groups) with their study and '
+          'area counts, and which guides there are and which you have read. '
+          'Read it before acting and after. Changes nothing.',
+      inputSchema: _schema({}),
+      run: t.sessionState,
+    ),
+    buildGuideReadTool(library),
+    for (final tool in _dataTools(t))
+      switch (cycleScopeGuideGates[tool.name]) {
+        (final topic, final section) => withGuideGate(
+          tool,
+          library,
+          topic: topic,
+          section: section,
+        ),
+        null => tool,
+      },
+  ];
+  return [...tools, buildBatchTool('cyclescope_batch', tools)];
+}
+
+List<McpTool> _dataTools(_Tools t) {
   return [
     McpTool(
       name: 'list_studies',
@@ -364,13 +398,21 @@ Map<String, dynamic> _strings(String description) => {
 };
 
 class _Tools {
-  _Tools(this.studies, this.groups, this.runStates, this.now, this.changed);
+  _Tools(
+    this.studies,
+    this.groups,
+    this.runStates,
+    this.now,
+    this.changed,
+    this.guides,
+  );
 
   final StudyRepository studies;
   final GroupRepository groups;
   final RunStateRepository runStates;
   final DateTime Function() now;
   final Future<void> Function() changed;
+  final McpGuideLibrary guides;
 
   static const _creatable = {
     'simple': StudyMode.simple,
@@ -379,6 +421,50 @@ class _Tools {
   };
 
   // ---- reading ----
+
+  Future<String> sessionState(Map<String, dynamic> a) async {
+    final all = await studies.listStudies();
+    final byMode = <String, int>{};
+    for (final s in all) {
+      byMode.update(s.study.mode.name, (n) => n + 1, ifAbsent: () => 1);
+    }
+    final lines = [
+      for (final g in await groups.listGroups())
+        if (g.group.parentId == null) g,
+    ];
+    return _json({
+      'studies': {
+        'count': all.length,
+        'byMode': byMode,
+        'ungrouped': all.where((s) => s.study.groupId == null).length,
+        'recording': [
+          for (final s in all)
+            if (s.isRecording) {'id': s.study.id, 'name': s.study.name},
+        ],
+      },
+      'lines': [
+        for (final g in lines)
+          {
+            'id': g.group.id,
+            'name': g.group.name,
+            'studyCount': g.studyCount,
+            'areaCount': g.areaCount,
+            'totalStudyCount': g.totalStudyCount,
+          },
+      ],
+      'guides': {
+        'available': [for (final g in guides.guides) g.id],
+        'read': guides.readTopics.toList()..sort(),
+      },
+      // Until a guide was read: an agent that skipped the instructions
+      // learns of the guides from its first readout.
+      if (!guides.anyRead && guides.guides.isNotEmpty)
+        'guide':
+            'Before a task\'s first step, read its guide: guide_read with no '
+            'topic lists them, with how to go about each task in this app.',
+      'units': 'Durations are seconds in every argument and answer.',
+    });
+  }
 
   Future<String> listStudies(Map<String, dynamic> a) async {
     final list = await studies.listStudies(groupId: _optInt(a, 'groupId'));
@@ -527,18 +613,28 @@ class _Tools {
     if (!study.mode.usesSteps) {
       throw const McpToolException(
         'A simple study has no steps; change its mode first.',
+        code: McpErrorCode.invalidState,
       );
     }
     final steps = _stringList(a, 'steps');
-    if (steps.isEmpty) throw const McpToolException('steps must not be empty');
+    if (steps.isEmpty) {
+      throw const McpToolException(
+        'steps must not be empty',
+        code: McpErrorCode.invalidInput,
+      );
+    }
     if (steps.toSet().length != steps.length) {
-      throw const McpToolException('Step names must be unique.');
+      throw const McpToolException(
+        'Step names must be unique.',
+        code: McpErrorCode.invalidInput,
+      );
     }
     final waiting = _stringList(a, 'waiting').toSet();
     final unknown = waiting.difference(steps.toSet());
     if (unknown.isNotEmpty) {
       throw McpToolException(
         'waiting names steps that are not in steps: ${unknown.join(', ')}',
+        code: McpErrorCode.invalidInput,
       );
     }
     final existing = await studies.getSteps(study.id);
@@ -558,18 +654,23 @@ class _Tools {
     if (study.mode == StudyMode.video) {
       throw const McpToolException(
         'Video studies can only be changed in the app.',
+        code: McpErrorCode.unavailable,
       );
     }
     final mode = _mode(a);
     final steps = _steps(a, mode);
     if (await runStates.hasRun(study.id)) {
-      throw const McpToolException('The study is recording right now.');
+      throw const McpToolException(
+        'The study is recording right now.',
+        code: McpErrorCode.invalidState,
+      );
     }
     final times = await studies.countCycles(study);
     if (times > 0 && a['deleteTimes'] != true) {
       throw McpToolException(
         'The study has $times recorded cycles that would be deleted. '
         'Ask the user, then call again with deleteTimes: true.',
+        code: McpErrorCode.needsConfirmation,
       );
     }
     await studies.changeMode(study.id, mode, steps: steps);
@@ -640,7 +741,10 @@ class _Tools {
   Future<String> moveStudy(Map<String, dynamic> a) async {
     final study = await _study(_reqInt(a, 'studyId'));
     if (!a.containsKey('groupId')) {
-      throw const McpToolException('groupId is required (null = no group)');
+      throw const McpToolException(
+        'groupId is required (null = no group)',
+        code: McpErrorCode.invalidInput,
+      );
     }
     final groupId = _optInt(a, 'groupId');
     if (groupId != null) await _group(groupId);
@@ -652,7 +756,10 @@ class _Tools {
   Future<String> moveGroup(Map<String, dynamic> a) async {
     final group = await _group(_reqInt(a, 'groupId'));
     if (!a.containsKey('parentId')) {
-      throw const McpToolException('parentId is required (null = top level)');
+      throw const McpToolException(
+        'parentId is required (null = top level)',
+        code: McpErrorCode.invalidInput,
+      );
     }
     final parentId = _optInt(a, 'parentId');
     if (parentId != null) await _group(parentId);
@@ -661,6 +768,7 @@ class _Tools {
     } on GroupCycleException {
       throw const McpToolException(
         'A group cannot go inside itself or one of its areas.',
+        code: McpErrorCode.invalidInput,
       );
     }
     await changed();
@@ -670,16 +778,27 @@ class _Tools {
   Future<String> reorderGroup(Map<String, dynamic> a) async {
     final group = await _group(_reqInt(a, 'groupId'));
     final raw = a['members'];
-    if (raw is! List) throw const McpToolException('members must be a list');
+    if (raw is! List) {
+      throw const McpToolException(
+        'members must be a list',
+        code: McpErrorCode.invalidInput,
+      );
+    }
     final order = <MemberKey>[];
     for (final m in raw) {
       if (m is! Map || m['id'] is! int) {
-        throw const McpToolException('Each member needs kind and id.');
+        throw const McpToolException(
+          'Each member needs kind and id.',
+          code: McpErrorCode.invalidInput,
+        );
       }
       order.add(switch (m['kind']) {
         'study' => MemberKey.study(m['id'] as int),
         'area' => MemberKey.area(m['id'] as int),
-        _ => throw const McpToolException('kind must be "study" or "area"'),
+        _ => throw const McpToolException(
+          'kind must be "study" or "area"',
+          code: McpErrorCode.invalidInput,
+        ),
       });
     }
     final current = {for (final m in await groups.listMembers(group.id)) m.key};
@@ -687,6 +806,7 @@ class _Tools {
       throw McpToolException(
         'members must list every member of the group exactly once: '
         '${current.join(', ')}',
+        code: McpErrorCode.invalidInput,
       );
     }
     await groups.reorderMembers(group.id, order);
@@ -698,11 +818,17 @@ class _Tools {
     final study = await _study(_reqInt(a, 'studyId'));
     final count = _optInt(a, 'count');
     if (count != null && (count < 1 || count > Study.maxCount)) {
-      throw McpToolException('count must be 1..${Study.maxCount}');
+      throw McpToolException(
+        'count must be 1..${Study.maxCount}',
+        code: McpErrorCode.invalidInput,
+      );
     }
     if (study.groupId == null &&
         (a['parallel'] != null || a['coupled'] != null)) {
-      throw const McpToolException('The study is in no group.');
+      throw const McpToolException(
+        'The study is in no group.',
+        code: McpErrorCode.invalidState,
+      );
     }
     if (a['parallel'] is bool) {
       await groups.setParallel(study.id, a['parallel'] as bool);
@@ -780,19 +906,28 @@ class _Tools {
     final studyId = _optInt(a, 'studyId');
     final areaId = _optInt(a, 'areaId');
     if ((studyId == null) == (areaId == null)) {
-      throw const McpToolException('Give either studyId or areaId.');
+      throw const McpToolException(
+        'Give either studyId or areaId.',
+        code: McpErrorCode.invalidInput,
+      );
     }
     if (areaId != null) {
       final area = await _group(areaId);
       if (area.parentId == null) {
-        throw const McpToolException('The group is no area of another group.');
+        throw const McpToolException(
+          'The group is no area of another group.',
+          code: McpErrorCode.invalidInput,
+        );
       }
       return MemberKey.area(area.id);
     }
     final study = await _study(studyId!);
     final groupId = study.groupId;
     if (groupId == null) {
-      throw const McpToolException('The study is in no group.');
+      throw const McpToolException(
+        'The study is in no group.',
+        code: McpErrorCode.invalidState,
+      );
     }
     final members = await groups.listMembers(groupId);
     final flags = stationFlags(
@@ -804,6 +939,7 @@ class _Tools {
       throw const McpToolException(
         'The study works in parallel with the member before it; use the '
         'first member of its station.',
+        code: McpErrorCode.invalidInput,
       );
     }
     return MemberKey.study(study.id);
@@ -814,23 +950,37 @@ class _Tools {
       if (s.mode == StudyMode.video) {
         throw McpToolException(
           '"${s.name}" is a video study; delete it in the app.',
+          code: McpErrorCode.unavailable,
         );
       }
       if (await runStates.hasRun(s.id)) {
-        throw McpToolException('"${s.name}" is recording right now.');
+        throw McpToolException(
+          '"${s.name}" is recording right now.',
+          code: McpErrorCode.invalidState,
+        );
       }
     }
   }
 
   Future<Study> _study(int id) async {
     final s = await studies.getStudy(id);
-    if (s == null) throw McpToolException('No study with id $id');
+    if (s == null) {
+      throw McpToolException(
+        'No study with id $id',
+        code: McpErrorCode.notFound,
+      );
+    }
     return s;
   }
 
   Future<StudyGroup> _group(int id) async {
     final g = await groups.getGroup(id);
-    if (g == null) throw McpToolException('No group with id $id');
+    if (g == null) {
+      throw McpToolException(
+        'No group with id $id',
+        code: McpErrorCode.notFound,
+      );
+    }
     return g;
   }
 
@@ -839,12 +989,14 @@ class _Tools {
     if (value == 'video') {
       throw const McpToolException(
         'Video studies need a video file; create them in the app.',
+        code: McpErrorCode.unavailable,
       );
     }
     final mode = _creatable[value];
     if (mode == null) {
       throw const McpToolException(
         'mode must be one of simple, timeStudy, stepTimer',
+        code: McpErrorCode.invalidInput,
       );
     }
     return mode;
@@ -853,10 +1005,16 @@ class _Tools {
   static List<String> _steps(Map<String, dynamic> a, StudyMode mode) {
     final steps = _stringList(a, 'steps');
     if (mode.usesSteps && steps.isEmpty) {
-      throw McpToolException('A ${mode.name} study needs steps.');
+      throw McpToolException(
+        'A ${mode.name} study needs steps.',
+        code: McpErrorCode.invalidInput,
+      );
     }
     if (steps.toSet().length != steps.length) {
-      throw const McpToolException('Step names must be unique.');
+      throw const McpToolException(
+        'Step names must be unique.',
+        code: McpErrorCode.invalidInput,
+      );
     }
     return mode.usesSteps ? steps : const [];
   }
@@ -864,7 +1022,10 @@ class _Tools {
   static String _name(Map<String, dynamic> a) {
     final name = a['name'];
     if (name is! String || name.trim().isEmpty) {
-      throw const McpToolException('name must be a non-empty text');
+      throw const McpToolException(
+        'name must be a non-empty text',
+        code: McpErrorCode.invalidInput,
+      );
     }
     return name.trim();
   }
@@ -872,7 +1033,10 @@ class _Tools {
   static int _capacity(Map<String, dynamic> a) {
     final c = a['capacity'];
     if (c is! int || c < 0) {
-      throw const McpToolException('capacity must be an integer >= 0');
+      throw const McpToolException(
+        'capacity must be an integer >= 0',
+        code: McpErrorCode.invalidInput,
+      );
     }
     return c;
   }
@@ -880,28 +1044,46 @@ class _Tools {
   static int _micros(Map<String, dynamic> a, String key) {
     final v = a[key] ?? 0;
     if (v is! num || v < 0) {
-      throw McpToolException('$key must be a number >= 0');
+      throw McpToolException(
+        '$key must be a number >= 0',
+        code: McpErrorCode.invalidInput,
+      );
     }
     return (v * 1000000).round();
   }
 
   static int _reqInt(Map<String, dynamic> a, String key) {
     final v = a[key];
-    if (v is! int) throw McpToolException('$key must be an integer');
+    if (v is! int) {
+      throw McpToolException(
+        '$key must be an integer',
+        code: McpErrorCode.invalidInput,
+      );
+    }
     return v;
   }
 
   static int? _optInt(Map<String, dynamic> a, String key) {
     final v = a[key];
     if (v == null) return null;
-    if (v is! int) throw McpToolException('$key must be an integer');
+    if (v is! int) {
+      throw McpToolException(
+        '$key must be an integer',
+        code: McpErrorCode.invalidInput,
+      );
+    }
     return v;
   }
 
   static String? _optString(Map<String, dynamic> a, String key) {
     final v = a[key];
     if (v == null) return null;
-    if (v is! String) throw McpToolException('$key must be a text');
+    if (v is! String) {
+      throw McpToolException(
+        '$key must be a text',
+        code: McpErrorCode.invalidInput,
+      );
+    }
     return v;
   }
 
@@ -909,7 +1091,10 @@ class _Tools {
     final v = a[key];
     if (v == null) return const [];
     if (v is! List || v.any((e) => e is! String)) {
-      throw McpToolException('$key must be a list of texts');
+      throw McpToolException(
+        '$key must be a list of texts',
+        code: McpErrorCode.invalidInput,
+      );
     }
     return [
       for (final e in v.cast<String>())

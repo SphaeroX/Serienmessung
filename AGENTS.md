@@ -10,6 +10,7 @@ Flutter app (Android and iOS) for time and motion studies (REFA/MTM): define wor
    - Run the tests belonging to your change first (`flutter test tests/<path>_test.dart`); run the full suite before finishing and when shared code changed.
 2. **Tests live in `tests/`, not `test/`.** Flutter's default `test/` folder must not be used. Always pass the path explicitly.
 3. **Keep docs current.** If stack, architecture, conventions, code style or testing change, update the matching file in `docs/` in the same step. A task is only done when `docs/` is correct.
+   - The same goes for what the MCP server tells AI agents: if a feature the MCP tools touch changes (modes, steps, groups, stations, buffers, conveyors, areas), update the guides in `assets/mcp_guides/`, the tool descriptions and, if the order of work changes, `cycleScopeMcpInstructions` (`lib/mcp/data/cyclescope_mcp_tools.dart`) in the same step.
 4. **Use only `flutter pub` for dependencies.** Flutter SDK version is pinned by the `environment` section in `pubspec.yaml`. Ask before adding a dependency not named in `docs/architecture.md`.
 5. **English everywhere in code**: identifiers, file names, comments, commit messages. User-visible strings only via l10n (ARB files, English is the template), never hard-coded.
 
