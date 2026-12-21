@@ -14,7 +14,9 @@ Neuentwicklung einer bestehenden Android-App "Zeitstudie Stoppuhr" als bessere F
 
 ## Aktueller Status
 
-Stand: 2026-12-15 – **Version 1.14.0:** Puffer und Transportbänder können jetzt auch vor der ersten Station (ganz am Anfang der Linie, auch vor einem Bereich an erster Stelle) stehen. Die Simulation speist die erste Station aus einer Quelle, die immer ein Teil bereithält: Band = Transportzeit/Anlaufverzögerung, Puffer mit Mindestverweilzeit = jedes Teil läuft durch (kann die Ausbringung begrenzen), Stau-Puffer ohne Verweilzeit lagert dort nie ein. Linienanalyse zählt beides zur Durchlaufzeit (Nutzerentscheidung, Tests `tests/group/domain/line_start_link_test.dart`).
+Stand: 2026-12-21 – **Version 1.15.0:** Der MCP-Server bekommt die Wissensschichten nach dem Vorbild von ScanRuler (Transport bleibt HTTP): kurze Instructions mit Arbeitsreihenfolge, Guides als Markdown-Assets (`assets/mcp_guides/`, Tool `guide_read`), `session_state` mit Guide-Hinweis, Erinnerung einzelner Tools an ihren Guide-Abschnitt, Fehlercodes bei jeder Ablehnung und `cyclescope_batch`. Guides und Tool-Beschreibungen müssen bei Funktionsänderungen mitgepflegt werden (AGENTS.md, Regel 3). Details: `docs/architecture.md`.
+
+Vorher: 2026-12-15 – **Version 1.14.0:** Puffer und Transportbänder können jetzt auch vor der ersten Station (ganz am Anfang der Linie, auch vor einem Bereich an erster Stelle) stehen. Die Simulation speist die erste Station aus einer Quelle, die immer ein Teil bereithält: Band = Transportzeit/Anlaufverzögerung, Puffer mit Mindestverweilzeit = jedes Teil läuft durch (kann die Ausbringung begrenzen), Stau-Puffer ohne Verweilzeit lagert dort nie ein. Linienanalyse zählt beides zur Durchlaufzeit (Nutzerentscheidung, Tests `tests/group/domain/line_start_link_test.dart`).
 
 Vorher: 2026-12-14 – **Version 1.13.0:** Puffer können optional eine Mindestverweilzeit haben (z. B. Ofen): dann läuft jedes Teil durch den Puffer und bleibt mindestens so lange darin (Migration v20, siehe Eintrag unten).
 
